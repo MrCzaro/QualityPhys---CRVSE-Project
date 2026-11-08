@@ -45,6 +45,14 @@ class CaptureQuality:
     # the subject's face inside the held box. NaN when not judged.
     second_face_samples: int = 0
     face_inside_min: float = float("nan")
+    # The face box held for the whole capture, relative (x0, y0, x1, y1); None when not known.
+    box: tuple = None
+    # Each gate's own verdict (framing, face, rate, motion), and every gate note with the gate
+    # that wrote it, as (gate, level, note). The respiratory-rate reading (capture/torso.py) is
+    # refused by the face checks and the motion gate but not by the heart-rate model's own
+    # gates, so it needs to tell them apart.
+    gates: dict = field(default_factory=dict)
+    gate_notes: list = field(default_factory=list)
 
     @property
     def usable(self):
@@ -257,7 +265,7 @@ def read_through(video_path, sample_at, max_frames=None):
     return stamps, samples
 
 
-def crops_from_video(video_path, landmarker=None, max_frames=None):
+def crops_from_video(video_path, landmarker=None, max_frames=None, *, torso=None):
     """Returns (clip, effective_fps, quality) for a recorded video.
 
     The file is only ever read front to back, never seeked. A browser recording
@@ -272,6 +280,11 @@ def crops_from_video(video_path, landmarker=None, max_frames=None):
     With max_frames, a longer video is refused (ValueError) by the first pass,
     before any frame is cropped: a clip costs memory in proportion to its length,
     whatever the size of its file.
+
+    With torso (a capture.torso.TorsoStream), every decoded frame is also handed to it
+    during the crop pass, once the face box is known: the stream the respiratory-rate
+    reading is taken from, collected without a second decode. Without it, nothing here
+    changes.
     """
     landmarker = landmarker or make_landmarker()
     with opened(video_path) as cap:
@@ -296,23 +309,28 @@ def crops_from_video(video_path, landmarker=None, max_frames=None):
         raise RuntimeError(f"no face detected in {video_path}")
 
     verdict, report, notes = framing_verdict(box, width, height)
-    # Each gate's notes beside its level, so the ones behind the final verdict can be
-    # told apart from those that only inform.
-    gate_notes = [(verdict, note) for note in notes]
+    # Each gate's notes beside the gate's name and the note's level, so the ones behind
+    # the final verdict can be told apart from those that only inform, and one gate's
+    # from another's.
+    gate_notes = [("framing", verdict, note) for note in notes]
     face, face_notes, face_summary = face_verdict(faces, box)
     notes.extend(note for _, note in face_notes)
-    gate_notes.extend(face_notes)
+    gate_notes.extend(("face", level, note) for level, note in face_notes)
     # The stride follows the delivered rate: from a guessed 1000 fps, a WebM capture
     # would keep one frame in 33.
     delivered_fps, _ = measured_rate(all_stamps, source_fps)
     stride = decimation_stride(delivered_fps)
 
+    if torso is not None:
+        torso.begin(box, width, height, delivered_fps)
     clip, stamps, index = [], [], 0
     with opened(video_path) as cap:
         while True:
             ok, bgr = cap.read()
             if not ok:
                 break
+            if torso is not None:
+                torso.add(bgr, cap.get(cv2.CAP_PROP_POS_MSEC))
             if index % stride == 0:
                 crop = crop_resize(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), box)
                 if crop is not None:
@@ -337,12 +355,13 @@ def crops_from_video(video_path, landmarker=None, max_frames=None):
     rate, rate_note = rate_verdict(effective_fps)
     if rate_note:
         notes.append(rate_note)
-        gate_notes.append((rate, rate_note))
+        gate_notes.append(("rate", rate, rate_note))
     clip = np.asarray(clip, dtype=np.uint8)
     motion, motion_note, motion_summary = motion_verdict(clip, effective_fps)
     if motion_note:
         notes.append(motion_note)
-        gate_notes.append((motion, motion_note))
+        gate_notes.append(("motion", motion, motion_note))
+    gates = dict(framing=verdict, face=face, rate=rate, motion=motion)
     verdict = worst_verdict(verdict, face, rate, motion)
 
     quality = CaptureQuality(
@@ -351,7 +370,8 @@ def crops_from_video(video_path, landmarker=None, max_frames=None):
         detections=detections, detections_attempted=len(sample_at),
         verdict=verdict, crop_aspect=report["expected_aspect"],
         frac_side_lost=report["frac_side_lost"], notes=notes,
-        reasons=[note for level, note in gate_notes if level == verdict],
+        reasons=[note for _, level, note in gate_notes if level == verdict],
+        box=tuple(float(v) for v in box), gates=gates, gate_notes=gate_notes,
         **motion_fields(motion_summary), **face_summary)
     return clip, effective_fps, quality
 
@@ -379,10 +399,10 @@ def crops_from_camera(camera, seconds, landmarker=None, on_progress=None):
         raise RuntimeError("no face detected; check lighting and position")
 
     verdict, report, notes = framing_verdict(box, width, height)
-    gate_notes = [(verdict, note) for note in notes]
+    gate_notes = [("framing", verdict, note) for note in notes]
     face, face_notes, face_summary = face_verdict(faces, box)
     notes.extend(note for _, note in face_notes)
-    gate_notes.extend(face_notes)
+    gate_notes.extend(("face", level, note) for level, note in face_notes)
 
     clip, stamps = [], []
     start = None
@@ -417,12 +437,13 @@ def crops_from_camera(camera, seconds, landmarker=None, on_progress=None):
     rate, rate_note = rate_verdict(effective_fps)
     if rate_note:
         notes.append(f"camera delivered {rate_note}")
-        gate_notes.append((rate, notes[-1]))
+        gate_notes.append(("rate", rate, notes[-1]))
     clip = np.asarray(clip, dtype=np.uint8)
     motion, motion_note, motion_summary = motion_verdict(clip, effective_fps)
     if motion_note:
         notes.append(motion_note)
-        gate_notes.append((motion, motion_note))
+        gate_notes.append(("motion", motion, motion_note))
+    gates = dict(framing=verdict, face=face, rate=rate, motion=motion)
     verdict = worst_verdict(verdict, face, rate, motion)
 
     quality = CaptureQuality(
@@ -431,6 +452,7 @@ def crops_from_camera(camera, seconds, landmarker=None, on_progress=None):
         detections=detections, detections_attempted=config.N_DETECT_FRAMES,
         verdict=verdict, crop_aspect=report["expected_aspect"],
         frac_side_lost=report["frac_side_lost"], notes=notes,
-        reasons=[note for level, note in gate_notes if level == verdict],
+        reasons=[note for _, level, note in gate_notes if level == verdict],
+        box=tuple(float(v) for v in box), gates=gates, gate_notes=gate_notes,
         **motion_fields(motion_summary), **face_summary)
     return clip, effective_fps, quality
