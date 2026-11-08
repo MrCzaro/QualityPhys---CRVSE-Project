@@ -9,6 +9,7 @@ chromium). Every test here carries the `browser` mark: `-m "not browser"` leaves
 of a quick run, `-m browser` runs them alone.
 """
 import json
+import math
 import re
 import socket
 import threading
@@ -262,3 +263,76 @@ def test_a_refused_capture_says_why(page):
     assert "hold still" in refused["state"]
     assert refused["hero"] == DASH and refused["spec_chip"] == "not run"
     assert refused["conf"] == DASH
+
+
+# -------------------------------------------------------------- breathing --
+
+TRACE = [round(0.9 * math.sin(i / 4.0), 4) for i in range(60)]
+BREATHING = {
+    "ok": dict(value=15, status="ok", reasons=[], rate_bpm=15.03, share=0.84, component=0,
+               rows=66, rows_share=0.55, fs=10.0, block=3, seconds=60.0, b_rate_bpm=15.1,
+               b_share=0.9, agree=True, trace=TRACE),
+    "indicative": dict(value=14, status="indicative",
+                       reasons=["the breathing rhythm was weak (concentration 0.48); "
+                                "treat as indicative"],
+                       rate_bpm=14.2, share=0.48, component=1, rows=66, rows_share=0.55, fs=10.0,
+                       block=3, seconds=60.0, b_rate_bpm=17.0, b_share=0.4, agree=False,
+                       trace=TRACE),
+    "no_reading": dict(value=None, status="no_reading",
+                       reasons=["too little of the chest was in view below the face; "
+                                "sit further back"],
+                       rate_bpm=None, share=None, component=None, rows=6, rows_share=0.05,
+                       fs=10.0, block=3, seconds=60.0, b_rate_bpm=None, b_share=None,
+                       agree=None, trace=[]),
+}
+SHOWN = """() => {
+  const rr = document.getElementById('model-rr');
+  return {hero: rr.textContent, chip: document.getElementById('rr-status').textContent,
+          state: document.getElementById('state').textContent,
+          look: (rr.getAttribute('style') || '') + '|' +
+                [...rr.classList].filter(c => c !== 'text-muted-foreground').join(' ')};
+}"""
+
+
+def answer_with(breathing):
+    """A route handler returning a heart-rate reading with the given breathing reading."""
+    body = json.dumps({"ok": True, "model": "hr_spectral", "status": "ok", "value": 72.0,
+                       "unit": "bpm", "confidence": 0.8, "n_windows": 5, "n_total": 5,
+                       "usable_fraction": 1.0, "breathing": breathing,
+                       "quality": {"verdict": "ACCEPT", "reasons": [], "effective_fps": 30.0}})
+    return lambda route: route.fulfill(status=200, content_type="application/json", body=body)
+
+
+def test_breathing_stays_off_without_the_switch(page):
+    p = page("still")
+    assert p.page.query_selector("#model-rr") is None
+    assert p.page.query_selector("#chest-chip") is None
+    p.seconds(SHORT_SECONDS)
+    p.begin()
+    assert "talk" not in p.snap()["state"]  # the prompts are as they were
+    p.finish()
+
+
+def test_the_breathing_tile_shows_each_state_and_colours_none_by_value(page, monkeypatch):
+    from app.live_vitals.web import app as web
+    monkeypatch.setattr(web, "RR_ENABLED", True)
+    p = page("still")
+    assert p.page.text_content("#chest-chip") in ("chest in view", "too little chest in view")
+    p.seconds(SHORT_SECONDS)
+    looks = set()
+    for state, (hero, chip, sentence) in {
+            "ok": ("15", "ok", "Breathing 15 br/min."),
+            "indicative": ("14", "indicative",
+                           "Breathing 14 br/min (indicative: the breathing rhythm was weak"),
+            "no_reading": (DASH, "no reading",
+                           "No breathing reading: too little of the chest was in view")}.items():
+        p.page.unroute("**/api/analyze")
+        p.page.route("**/api/analyze", answer_with(BREATHING[state]))
+        p.begin()
+        assert "don\u2019t talk" in p.snap()["state"]
+        p.finish()
+        shown = p.page.evaluate(SHOWN)
+        assert (shown["hero"], shown["chip"]) == (hero, chip)
+        assert sentence in shown["state"]
+        looks.add(shown["look"])
+    assert len(looks) == 1  # the value's own look never follows the reading

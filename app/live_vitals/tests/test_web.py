@@ -334,3 +334,70 @@ def test_only_this_apps_stale_captures_are_swept(web, tmp_path):
         os.utime(path, (long_ago, long_ago))
     assert web.sweep_stale_captures(tmp_path) == 1
     assert not stale.exists() and recent.exists() and other.exists()
+
+
+# -------------------------------------------------------------- breathing --
+
+@pytest.fixture(scope="module")
+def breathing_video(tmp_path_factory):
+    """A minute of a face over a torso breathing at 15 breaths/min, landscape, at 20 fps
+    (flagged for heart rate) and at 16 fps (refused for heart rate)."""
+    from app.live_vitals.tests.test_torso import _landscape_video
+    folder = tmp_path_factory.mktemp("breathing")
+    return {fps: _landscape_video(folder / f"landscape_{fps}.avi", fps=float(fps))
+            for fps in (20, 16)}
+
+
+def test_breathing_is_off_by_default(client, video):
+    assert 'id="model-rr"' not in client.get("/").text
+    payload = analyze(client, video("still_avi"))
+    assert payload["ok"] and "breathing" not in payload
+    assert "torso_share" not in post_frame(client, jpeg(synth.Scene().frame(0)))
+
+
+def test_the_switch_shows_the_tile_and_says_what_is_analysed(client, web, monkeypatch):
+    monkeypatch.setattr(web, "RR_ENABLED", True)
+    page = client.get("/").text
+    for element in ("model-rr", "rr-status", "chest-chip", "stat-rr-b", "diag-rr", "diag-rr-wave"):
+        assert page.count(f'id="{element}"') == 1  # once each: a repeated id breaks the page
+    assert "experimental · torso motion · seated and still" in page
+    assert "in memory only; the breathing stream holds no face" in page
+
+
+def test_framing_says_whether_the_chest_is_in_view(client, web, monkeypatch, breathing_video):
+    monkeypatch.setattr(web, "RR_ENABLED", True)
+    frame = jpeg(synth.sequential_frames(breathing_video[20])[0][0])
+    seen = post_frame(client, frame)
+    assert seen["chest_in_view"] is True and seen["torso_share"] > 0.4
+    # A box ending low in the frame: 8 of the reduced frame's 120 rows lie below it, under 8%.
+    monkeypatch.setattr(web, "stable_box", lambda frames, landmarker: (
+        (0.3, 0.3, 0.7, 0.93), 1, [[(0.35, 0.4, 0.65, 0.8)]]))
+    low = post_frame(client, frame)
+    assert low["torso_share"] == round(8 / 120, 3) and low["chest_in_view"] is False
+
+
+def test_breathing_is_read_beside_heart_rate(client, web, monkeypatch, breathing_video):
+    monkeypatch.setattr(web, "RR_ENABLED", True)
+    breathing = analyze(client, breathing_video[20])["breathing"]
+    assert (breathing["status"], breathing["value"], breathing["fs"]) == ("ok", 15, 10.0)
+    assert len(breathing["trace"]) == 600 and breathing["reasons"] == []
+
+
+def test_breathing_keeps_its_own_gates_when_heart_rate_refuses(client, web, monkeypatch,
+                                                                breathing_video, video):
+    monkeypatch.setattr(web, "RR_ENABLED", True)
+    slow = analyze(client, breathing_video[16])  # under 20 fps: refused for heart rate only
+    assert slow["status"] == "capture_rejected" and slow["value"] is None
+    assert (slow["breathing"]["status"], slow["breathing"]["value"]) == ("ok", 15)
+    moving = analyze(client, video("bob_avi"))  # the motion gate refuses both
+    assert moving["status"] == "capture_rejected"
+    assert moving["breathing"]["status"] == "no_reading"
+    assert moving["breathing"]["reasons"][0].startswith("the head moved")
+
+
+def test_the_debug_report_prints_breathing(web, capsys):
+    web.print_capture_report(dict(
+        model="hr_spectral", quality={}, value=None, status="capture_rejected",
+        breathing=dict(value=15, status="ok", rate_bpm=15.03, share=0.84, rows=66,
+                       rows_share=0.55, fs=10.0, b_rate_bpm=15.1, agree=True, reasons=[])))
+    assert "breathing  15 br/min   status=ok" in capsys.readouterr().out

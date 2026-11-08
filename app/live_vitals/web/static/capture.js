@@ -11,6 +11,14 @@ const SETTINGS = { width: 640, height: 480, fps: 30, mbps: 6, seconds: 60 };
 const CHIP = { ACCEPT: 'uk-label-primary', WARN: 'uk-label-secondary',
                REJECT: 'uk-label-destructive', NO_FACE: 'uk-label-secondary' };
 const WARN_STYLE = 'background-color:#f59e0b;color:#ffffff;border-color:#f59e0b';
+/* Respiratory rate sits behind the server's --rr switch: the page carries its tile only
+   when the switch is on, and everything for breathing below waits on that. The prompts
+   ask for silence then, and deliberately say nothing about breathing: people breathe
+   differently when told their breathing is being watched. */
+const RR_ON = !!$('model-rr');
+const READY_TEXT = 'get ready — sit still and face the camera'
+  + (RR_ON ? ', and don’t talk' : '');
+const STILL_TEXT = 'sit still, face the camera' + (RR_ON ? ', don’t talk' : '');
 
 let stream = null, framingTimer = null, lastVerdict = null, capturing = false;
 
@@ -197,6 +205,12 @@ function drawRoi(box) {
   ctx.strokeRect(box[0] * canvas.width, box[1] * canvas.height,
                  (box[2] - box[0]) * canvas.width,
                  (box[3] - box[1]) * canvas.height);
+  if (RR_ON) {
+    // The band read for breathing: every row below the box, across the whole frame.
+    const top = Math.min(Math.max(box[3], 0), 1) * canvas.height;
+    ctx.fillStyle = 'rgba(16,185,129,0.18)';
+    ctx.fillRect(0, top, canvas.width, canvas.height - top);
+  }
 }
 
 /* ---------- live framing guidance ---------- */
@@ -223,6 +237,12 @@ async function checkFraming() {
       : d.verdict + (d.notes && d.notes.length ? ' — ' + d.notes[0] : '');
     setChip($('framing-chip'), text, d.verdict);
     drawRoi(d.box);
+    if (RR_ON) {
+      const chest = d.verdict === 'NO_FACE' ? null : d.chest_in_view;
+      setChip($('chest-chip'), chest == null ? 'chest not checked'
+        : chest ? 'chest in view' : 'too little chest in view',
+        chest == null ? 'NO_FACE' : chest ? 'ACCEPT' : 'WARN');
+    }
     $('record').disabled = (d.verdict === 'REJECT' || d.verdict === 'NO_FACE');
   } catch (_) { /* transient failures are not worth surfacing */ }
 }
@@ -316,7 +336,7 @@ $('record').onclick = async () => {
   // The last reading leaves the screen now, so it never sits beside a capture it did
   // not come from.
   clearResults('Waiting for this capture.', 'capturing');
-  $('state').textContent = 'get ready \u2014 sit still and face the camera';
+  $('state').textContent = READY_TEXT;
 
   let rec = null, tick = null, left = SETTINGS.seconds;
   let finished = false, aborted = false, stopping = false;
@@ -361,7 +381,7 @@ $('record').onclick = async () => {
   // look at the lens, and lets exposure and white balance stabilise before the
   // seconds that actually get measured.
   for (let n = 3; n > 0; n--) {
-    stage(n, 'get ready \u2014 sit still and face the camera');
+    stage(n, READY_TEXT);
     buzz(60);
     await captureDelay(1000);
   }
@@ -427,11 +447,11 @@ $('record').onclick = async () => {
   }
   buzz(120);
   recordingHud(true, left, SETTINGS.seconds);
-  $('state').textContent = `capturing ${left}s — sit still, face the camera`;
+  $('state').textContent = `capturing ${left}s — ${STILL_TEXT}`;
   tick = setInterval(() => {
     left -= 1;
     recordingHud(true, left, SETTINGS.seconds);
-    $('state').textContent = `capturing ${left}s — sit still, face the camera`;
+    $('state').textContent = `capturing ${left}s — ${STILL_TEXT}`;
     if (left <= 0) {
       clearInterval(tick);
       // A recorder that already stopped on its own is left for onstop to report.
@@ -465,6 +485,15 @@ function clearResults(message, chipText, verdict) {
   $('spec-hr').classList.add('text-muted-foreground');
   ['trend', 'diag-quality', 'diag-gates', 'diag-windows', 'diag-spectral', 'diag-wave']
     .forEach(id => drawChart(id, null, message));
+  if (RR_ON) {
+    const rr = $('model-rr');
+    rr.textContent = '—';
+    rr.classList.add('text-muted-foreground');
+    $('model-rr-note').textContent = message;
+    setChip($('rr-status'), chipText, verdict);
+    $('stat-rr-b').textContent = '—';
+    ['diag-rr', 'diag-rr-wave'].forEach(id => drawChart(id, null, message));
+  }
 }
 
 /* Why a capture produced no value, in the terms of the gate that refused it. */
@@ -510,6 +539,10 @@ function drawWaveform() {
             waveOptions(d.waveform || [], d.window_start || [], d.clip_len || 160, fps,
                         d.window_kept || []),
             'No waveform: the model produced no output for this capture.');
+  if (RR_ON) {
+    drawChart('diag-rr-wave', d.breathing ? breathingOptions(d.breathing) : null,
+              'No trace: there was no breathing reading.');
+  }
 }
 
 document.addEventListener('click', event => {
@@ -585,6 +618,79 @@ function renderSpectralDiagnostics(d) {
     + `<p class="uk-text-muted uk-text-small pt-2">${verdict}</p>`;
 }
 
+/* A list of figures for Diagnostics. A refused capture carries no window figures; they
+   read as a dash, not "undefined". */
+function formatStats(entries) {
+  return `<dl class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-xs">` +
+    entries.map(([key, value]) => `<dt class="text-muted-foreground">${key}</dt>` +
+      `<dd class="font-medium tabular-nums">${value == null ? '—'
+        : Array.isArray(value) ? value.join('; ') : value}</dd>`)
+      .join('') + '</dl>';
+}
+
+/* ---------- breathing, behind --rr ----------
+   The value is shown in whole breaths/min, and no colour ever depends on it: the chip says
+   whether a reading was given, qualified or refused, as heart rate's chip does. */
+const RR_STATUS = { ok: ['ok', 'ACCEPT'], indicative: ['indicative', 'WARN'],
+                    no_reading: ['no reading', 'REJECT'] };
+
+function breathingSentence(b) {
+  const reasons = (b.reasons || []).join('; ');
+  if (b.value == null) return `No breathing reading: ${reasons || 'it was not read'}.`;
+  return `Breathing ${b.value} br/min`
+    + (b.status === 'indicative' ? ` (indicative: ${reasons})` : '') + '.';
+}
+
+function breathingOptions(b) {
+  if (!b.trace || !b.trace.length || !(b.fs > 0)) return null;
+  const p = chartPalette();
+  return {
+    chart: { type: 'line', height: 200, fontFamily: 'inherit', toolbar: { show: false },
+             zoom: { enabled: false }, animations: { enabled: false }, foreColor: p.text },
+    series: [{ name: 'chosen component',
+               data: b.trace.map((v, i) => ({ x: +(i / b.fs).toFixed(2), y: v })) }],
+    colors: [p.primary],
+    stroke: { curve: 'straight', width: 1.5 },
+    dataLabels: { enabled: false },
+    markers: { size: 0 },
+    grid: { borderColor: p.grid, strokeDashArray: 4 },
+    xaxis: { type: 'numeric', tickAmount: 6, title: { text: 'seconds' } },
+    yaxis: { show: false },
+    tooltip: { enabled: false }
+  };
+}
+
+function renderBreathing(b) {
+  const hero = $('model-rr');
+  if (!b) {
+    hero.textContent = '—';
+    hero.classList.add('text-muted-foreground');
+    return;
+  }
+  const [text, level] = RR_STATUS[b.status] || RR_STATUS.no_reading;
+  setChip($('rr-status'), text, level);
+  hero.textContent = b.value == null ? '—' : String(b.value);
+  hero.classList.toggle('text-muted-foreground', b.value == null);
+  $('model-rr-note').textContent = b.value == null ? 'no breathing reading'
+    : b.status === 'ok' ? 'experimental · torso motion · seated and still'
+    : 'experimental — treat as indicative';
+  $('stat-rr-b').textContent = b.b_rate_bpm == null ? '—'
+    : `B ${b.b_rate_bpm.toFixed(1)} br/min · ${b.agree ? 'agrees with A' : 'differs from A'}`;
+  $('diag-rr').innerHTML = formatStats([
+    ['status', b.status],
+    ['reasons', b.reasons && b.reasons.length ? b.reasons : null],
+    ['readout A', b.rate_bpm == null ? null : `${b.rate_bpm.toFixed(2)} br/min`],
+    ['concentration', b.share == null ? null : b.share.toFixed(3)],
+    ['component', b.component],
+    ['torso rows', `${b.rows} (${Math.round((b.rows_share || 0) * 100)}% of the height)`],
+    ['averaged rate', b.fs == null ? null : `${b.fs} fps, blocks of ${b.block}`],
+    ['seconds', b.seconds],
+    ['readout B', b.b_rate_bpm == null ? null : `${b.b_rate_bpm.toFixed(2)} br/min`],
+    ['A and B', b.agree == null ? null
+      : b.agree ? 'within 2 br/min' : 'more than 2 br/min apart']
+  ]);
+}
+
 function render(d) {
   if (!d.ok) {
     clearResults('No reading for this capture.', 'error', 'REJECT');
@@ -625,6 +731,10 @@ function render(d) {
     $('state').textContent = `Reading complete — ${d.value.toFixed(1)} ${d.unit}.`
       + ((q.reasons && q.reasons.length) ? ` ${q.reasons.join('; ')}.` : '');
   }
+  if (RR_ON) {
+    renderBreathing(d.breathing);
+    if (d.breathing) $('state').textContent += ` ${breathingSentence(d.breathing)}`;
+  }
 
   $('stat-windows').textContent = `${d.n_windows ?? 0} / ${d.n_total ?? 0}`;
   $('stat-spread').textContent =
@@ -642,12 +752,6 @@ function render(d) {
             'No windows to plot.');
   drawWaveform();
 
-  // A refused capture carries no window figures; they read as a dash, not "undefined".
-  const formatStats = entries => `<dl class="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-xs">` +
-    entries.map(([key, value]) => `<dt class="text-muted-foreground">${key}</dt>` +
-      `<dd class="font-medium tabular-nums">${value == null ? '—'
-        : Array.isArray(value) ? value.join('; ') : value}</dd>`)
-      .join('') + '</dl>';
   $('diag-quality').innerHTML = formatStats(Object.entries(q));
   $('diag-gates').innerHTML = formatStats([
     ['usable fraction', d.usable_fraction],

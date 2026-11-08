@@ -11,6 +11,7 @@ a later start. No frame, crop or clip is ever persisted.
 Run:
     python -m app.live_vitals.web.app             # this machine only, plain HTTP
     python -m app.live_vitals.web.app --https     # on the LAN, for phone testing
+    python -m app.live_vitals.web.app --rr        # with the experimental breathing tile
 """
 import json
 import logging
@@ -43,6 +44,7 @@ if str(_REPO_ROOT) not in sys.path:
 from app.live_vitals import config
 from app.live_vitals.capture.session import (crops_from_video, framing_verdict, second_faces,
                                              stable_box, worst_verdict)
+from app.live_vitals.capture.torso import MIN_TORSO_SHARE, TorsoStream, breathing_reading
 from app.live_vitals.estimators import registry
 from app.live_vitals.preprocess.face_box import make_landmarker
 
@@ -50,6 +52,9 @@ CERT_DIR = _REPO_ROOT / "app" / "live_hr_demo" / "certs"
 DISCLAIMER = ("Research demo, not a medical device. Not validated for diagnosis "
               "or treatment decisions.")
 SPECTRAL_NAME = "hr_spectral"
+# Respiratory rate (capture/torso.py) is research code behind a switch that is off by
+# default: without --rr the page, its requests and every payload are as they were before.
+RR_ENABLED = "--rr" in sys.argv
 # MediaPipe detectors are not safe to call concurrently, and FastHTML runs sync
 # handlers in a threadpool, so one shared detector is guarded by a lock. Loading
 # a checkpoint costs a few hundred milliseconds, so estimators are cached too.
@@ -354,6 +359,16 @@ def print_capture_report(payload, client_raw=None):
           f"usable={payload.get('usable_fraction')}   "
           f"no_peak={payload.get('n_no_peak')}   spread={payload.get('spread_bpm')}")
 
+    breathing = payload.get("breathing")
+    if breathing:
+        value = "refused" if breathing["value"] is None else f"{breathing['value']} br/min"
+        print(f"  breathing  {value}   status={breathing['status']}   "
+              f"A={breathing['rate_bpm']} conc={breathing['share']}   "
+              f"rows={breathing['rows']} ({breathing['rows_share']})   fs={breathing['fs']}   "
+              f"B={breathing['b_rate_bpm']} agree={breathing['agree']}")
+        for reason in breathing["reasons"]:
+            print(f"             - {reason}")
+
     spectral = payload.get("spectral")
     if spectral:
         parts = []
@@ -434,6 +449,13 @@ async def api_framing(frame: UploadFile):
                           crop_aspect=round(report["expected_aspect"], 3),
                           frac_side_lost=round(report["frac_side_lost"], 3),
                           box=[round(v, 4) for v in box], notes=notes)
+            if RR_ENABLED:
+                # The share of the reduced frame a capture would keep below this box for
+                # breathing, worked out by the capture's own stream (the rate is unused).
+                stream = TorsoStream()
+                stream.begin(box, width, height, 30.0)
+                result.update(torso_share=round(stream.rows_share, 3),
+                              chest_in_view=bool(stream.rows_share >= MIN_TORSO_SHARE))
     except Exception as exc:
         message = f"{type(exc).__name__}: {exc}"
         if message != _FRAMING_FAILURE:
@@ -469,12 +491,17 @@ async def api_analyze(video: UploadFile, model: str = None, client: str = None):
         handle.close()
         await video.close()
 
+        torso = TorsoStream() if RR_ENABLED else None
         with _LANDMARKER_LOCK:
             clip, fps, quality = crops_from_video(temp_path, landmarker(),
-                                                  max_frames=MAX_CAPTURE_FRAMES)
+                                                  max_frames=MAX_CAPTURE_FRAMES, torso=torso)
 
         payload = dict(ok=True, model=name, quality=quality_payload(quality),
                        disclaimer=DISCLAIMER)
+        if torso is not None:
+            # Breathing keeps its own gates (capture/torso.py): it is read before, and
+            # whatever the outcome of, the heart-rate gates below.
+            payload["breathing"] = breathing_reading(torso, quality)
 
         if quality.verdict == "REJECT":
             payload.update(status="capture_rejected", value=None)
@@ -549,12 +576,17 @@ def index():
         for name in registry.available()]
     spectral_installed = SPECTRAL_NAME in registry.available()
 
-    # Only what the app measures is shown. Variability could not be recovered from
-    # these captures, and respiratory rate has no model with evidence behind it yet;
-    # its tile is kept commented out, to be restored when one has.
+    # Only what the app measures is shown: variability could not be recovered from these
+    # captures. Respiratory rate is research code behind the --rr switch, off by default,
+    # and its tile is shown only when the switch is on.
     vitals = vital_tile("Heart rate", "model-hr", "bpm", "awaiting capture",
                         "heart-pulse", chip("model-status", "idle"))
-    # vital_tile("Respiratory rate", "model-rr", "br/min", "requires model", "wind")
+    if RR_ENABLED:
+        vitals = Grid(vitals,
+                      vital_tile("Respiratory rate", "model-rr", "br/min",
+                                 "experimental · torso motion · seated and still", "wind",
+                                 chip("rr-status", "idle")),
+                      cols_md=2, cols_sm=1, cls="gap-6")
 
     capture = Card(
         # The canvas carries the same mirroring as the video, so the overlay can be
@@ -595,9 +627,14 @@ def index():
           "across the whole capture, frozen for its duration. The model reads the "
           "entire crop; the classical estimator averages only its central "
           f"{config.SPECTRAL_ROI_FRACTION:.0%}.", cls=TextPresets.muted_sm),
+        P("The shaded band below the box is read for breathing. The area below the face "
+          "(shoulders and upper chest) is also analysed, for breathing, in memory only; "
+          "the breathing stream holds no face.", cls=TextPresets.muted_sm)
+        if RR_ENABLED else None,
         Div(
             DivFullySpaced(
                 DivLAligned(chip("framing-chip", "no camera"),
+                            chip("chest-chip", "chest not checked") if RR_ENABLED else None,
                             P("-", id="fps-chip", cls=TextPresets.muted_sm),
                             cls="space-x-3"),
                 fh.Select(*options, id="model", cls="uk-select",
@@ -631,6 +668,9 @@ def index():
                            P("—", id="stat-spread", cls=(TextT.sm, "tabular-nums"))),
             DivFullySpaced(P("capture rate", cls=TextPresets.muted_sm),
                            P("—", id="stat-rate", cls=(TextT.sm, "tabular-nums"))),
+            DivFullySpaced(P("breathing cross-check", cls=TextPresets.muted_sm),
+                           P("—", id="stat-rr-b", cls=(TextT.sm, "tabular-nums")))
+            if RR_ENABLED else None,
             cls="space-y-3 rounded-xl bg-muted/30 p-4"),
         DividerLine(),
         DivFullySpaced(Div(Strong("Spectral", cls=TextT.sm),
@@ -688,6 +728,16 @@ def index():
           "where no window found a cardiac peak.", id="diag-wave-note",
           cls=TextPresets.muted_sm),
         Div(waiting(), id="diag-wave", cls="w-full pt-2 overflow-x-auto"),
+        *((DividerLine(),
+           H4("Breathing"),
+           P("Readout A takes the principal components of the torso strip below the face "
+             "box, averaged to about 10 fps, and reports the rate of the most concentrated "
+             "one; readout B follows the strip's vertical shift and decides nothing. The "
+             "trace is A's chosen component, scaled to a largest magnitude of 1.",
+             cls=TextPresets.muted_sm),
+           Div(waiting(), id="diag-rr", cls="font-mono text-xs pt-1"),
+           Div(waiting(), id="diag-rr-wave", cls="w-full pt-2"))
+          if RR_ENABLED else ()),
         header=card_heading("Diagnostics", "every number behind the reading",
                             chip("diag-chip", "idle")),
         cls=PANEL)
@@ -710,7 +760,7 @@ def index():
                       multiple=False),
             cls="space-y-6 pt-2"),
         P(DISCLAIMER, cls=(TextPresets.muted_sm, "pt-8 pb-4")),
-        Script(src="/static/capture.js?v=20261031-1"),
+        Script(src="/static/capture.js?v=20261108-1"),
         cls=("space-y-4", ContainerT.xl))
 
 

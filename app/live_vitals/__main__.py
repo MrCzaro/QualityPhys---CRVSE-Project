@@ -2,8 +2,11 @@
 
 Usage:
     python -m app.live_vitals models
-    python -m app.live_vitals analyze <video> [--model NAME]
+    python -m app.live_vitals analyze <video> [--model NAME] [--rr]
     python -m app.live_vitals camera [--seconds 60] [--model NAME] [--device 0]
+
+With --rr, analyze also reads the breathing rate from the torso below the face: research
+code, experimental, with no clinical interpretation.
 """
 import argparse
 import sys
@@ -16,6 +19,7 @@ if str(_REPO_ROOT) not in sys.path:
 from app.live_vitals import config
 from app.live_vitals.capture.camera import Camera
 from app.live_vitals.capture.session import crops_from_video, crops_from_camera
+from app.live_vitals.capture.torso import TorsoStream, breathing_reading
 from app.live_vitals.estimators import registry
 
 DISCLAIMER = ("Research demo, not a medical device. Not validated for diagnosis "
@@ -28,7 +32,32 @@ def confidence_bar(value, width=10):
     return "[" + "#" * filled + "-" * (width - filled) + "]"
 
 
-def report(result, quality, model_name, source):
+def print_breathing(breathing):
+    """Prints the breathing reading, when one was asked for (--rr)."""
+    if breathing is None:
+        return
+    value = ("no reading" if breathing["value"] is None
+             else f"{breathing['value']} {breathing['unit']}")
+    print(f"\n  breathing    {value}   (experimental: torso motion, seated and still)")
+    print(f"  status       {breathing['status']}")
+    for reason in breathing["reasons"]:
+        print(f"               - {reason}")
+    if breathing["rate_bpm"] is not None:
+        print(f"  readout A    {breathing['rate_bpm']:.2f}, concentration "
+              f"{breathing['share']:.3f}, {breathing['rows']} rows below the face box, "
+              f"{breathing['fs']} fps")
+    if breathing["b_rate_bpm"] is not None:
+        print(f"  readout B    {breathing['b_rate_bpm']:.2f} "
+              f"({'agrees with A' if breathing['agree'] else 'differs from A'})")
+
+
+def disclaim(breathing=None):
+    """Ends a report: the breathing reading, if any, then the disclaimer."""
+    print_breathing(breathing)
+    print(f"\n{DISCLAIMER}")
+
+
+def report(result, quality, model_name, source, breathing=None):
     """Prints one reading with its acquisition diagnostics."""
     print(f"\nmodel      : {model_name}")
     print(f"source     : {source}")
@@ -45,7 +74,7 @@ def report(result, quality, model_name, source):
 
     if result is None:
         print("\n  no reading: capture rejected")
-        print(f"\n{DISCLAIMER}")
+        disclaim(breathing)
         return 1
 
     detail = result.detail or {}
@@ -58,14 +87,14 @@ def report(result, quality, model_name, source):
         # reading, and the status says which gate.
         print(f"\n  {result.vital.replace('_', ' ')}   no reading")
         print(f"  status       {result.status}")
-        print(f"\n{DISCLAIMER}")
+        disclaim(breathing)
         return 1
     print(f"\n  {result.vital.replace('_', ' ')}   {result.value:.2f} {result.unit}")
     print(f"  confidence   {result.confidence:.2f} {confidence_bar(result.confidence)}")
     print(f"  status       {result.status}")
     if quality.verdict == "WARN":
         print("  note         capture is off-distribution; treat as indicative")
-    print(f"\n{DISCLAIMER}")
+    disclaim(breathing)
     return 0
 
 
@@ -85,13 +114,17 @@ def cmd_analyze(args):
     if not estimator.is_available():
         print(f"ERROR: checkpoint missing for {args.model}")
         return 2
-    clip, fps, quality = crops_from_video(args.video)
+    torso = TorsoStream() if args.rr else None
+    clip, fps, quality = crops_from_video(args.video, torso=torso)
+    # Breathing keeps its own gates, so it is reported however heart rate fares.
+    breathing = breathing_reading(torso, quality) if torso is not None else None
     if quality.verdict == "REJECT" and not args.force:
-        return report(None, quality, args.model, args.video)
+        return report(None, quality, args.model, args.video, breathing)
     if len(clip) < config.CLIP_LEN:
         print(f"ERROR: {len(clip)} frames, need at least {config.CLIP_LEN}")
+        print_breathing(breathing)
         return 1
-    return report(estimator.estimate(clip, fps), quality, args.model, args.video)
+    return report(estimator.estimate(clip, fps), quality, args.model, args.video, breathing)
 
 
 def cmd_camera(args):
@@ -134,6 +167,9 @@ def main():
                            choices=registry.available())
     p_analyze.add_argument("--force", action="store_true",
                            help="report a reading even when the capture is rejected")
+    p_analyze.add_argument("--rr", action="store_true",
+                           help="also read the breathing rate from the torso below the face "
+                                "(experimental)")
 
     p_camera = sub.add_parser("camera", help="capture from a webcam and estimate")
     p_camera.add_argument("--seconds", type=float, default=60.0)
