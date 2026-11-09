@@ -27,13 +27,14 @@ rather than held-out accuracy (see the model card).
 | Beat timing and pulse-rate variability, Rice iPPG: 12 still subjects, one lab camera, the app's gates bypassed (exploratory; Rice's rig only) | beats timed to **8 ms**; SDNN within 10% of a finger oximeter in **8 of 12**, RMSSD in 5 of 12 |
 | Pulse-rate variability, VitalVideos-WW: 236 recordings the app's gates accept, a rule fixed before the run (NB_P3_37) | beats timed to **15 ms**; 60 s SDNN within 10% of a contact PPG in **9%** (95% 6–14%) - **not confirmed**; RMSSD 3% |
 | Respiratory rate from the motion of the torso, seated adults at rest, VitalVideos-WW: 56 held-out recordings with a confirmed waist belt, lossless lab video, a rule fixed before the run (NB_P3_40) | **54 of 56** within 2 breaths/min of the belt (95% 88–99%), against 39% for a constant - **confirmed**; an encode at the app's recorder setting moved no reading |
+| Paced breathing, five live captures of the developer with the breathing reading switched on (device testing, not validation; NB_P3_41) | pace 8 / 12 / 16 / 20 / 24 → readout A 8.2 / 11.9 / 15.6 / 19.7 / 23.0 breaths/min |
 
 The two variability rows are the honest boundary. Heart rate works. Beat timing good enough
 for variability does not carry over: on one laboratory camera SDNN held in most still
 recordings, but a test fixed in advance on an independent set did not confirm it, and the
 app reports no variability - see *What It Cannot Do*. Respiratory rate is the opposite
-case: it holds on lab video, read from the torso, but the app keeps only the face and
-reports none.
+case: it holds on lab video, read from the torso, and the app reads it behind a switch that
+stays off by default until an independent webcam-grade test confirms it.
 
 ## What the App Does
 
@@ -45,9 +46,10 @@ deployment is structural rather than defended by review.
 
 The interface reports a heart rate with its confidence and status, an independent
 classical cross-check, a per-window trend, and a diagnostics panel holding every number
-behind the reading. Heart rate is the only vital sign it reports: pulse-rate variability
-was tested and not confirmed, and respiratory rate, confirmed on lab video from the motion
-of the torso, needs a whole-frame stream the app does not capture (see *What It Cannot Do*).
+behind the reading. Heart rate is the only vital sign it reports by default: pulse-rate
+variability was tested and not confirmed (see *What It Cannot Do*), and respiratory rate,
+confirmed on lab video from the motion of the torso, is read only behind a switch (see
+*Respiratory rate, behind a switch*, below).
 
 ![The app after a 60-second capture: heart rate 51.0 bpm with status ok; measurement quality with confidence 0.77, 11 of 21 windows used and a 29.9 fps capture rate; POS at 50.8 bpm as the classical cross-check; and the per-window trend](docs/images/app_result.png)
 
@@ -64,7 +66,9 @@ validation.*
 
 **No capture is stored.** The uploaded clip goes to a temporary file deleted under every
 outcome; no frame, crop or clip is persisted. The interface says so while the camera is
-live.
+live. With the breathing reading switched on (`--rr`), the area below the face (shoulders
+and upper chest) is also analysed, for breathing, in memory only; the breathing stream
+holds no face.
 
 ### It refuses to answer
 
@@ -100,6 +104,33 @@ Blending them was tested and rejected. POS and CHROM per-window errors correlate
 r = +0.945 on UBFC, so averaging them buys ~1.4% and measures nothing; averaging the
 model with a classical estimate costs a factor of six on MCD. The value is in the
 disagreement, which the diagnostics panel surfaces.
+
+### Respiratory rate, behind a switch
+
+Started with `--rr`, the app also reads the breathing rate, from the motion of the torso
+below the face. During the capture's own decode it keeps a reduced strip of each frame
+below the padded face box - shorter side 120 px, averaged to about 10 fps - which never
+holds the face, and reads it with readout A, the principal components of those pixels
+(`app/live_vitals/capture/torso.py`, calling `app/live_vitals/signal/respiration.py`
+unchanged). While the camera is live, a chip says whether enough of the chest is in view,
+and the band read for breathing is shaded below the face box. A tile beside heart rate
+shows whole breaths/min with a status - `ok`, `indicative` or no reading - under the note
+"experimental · torso motion · seated and still"; it shows no range, no normal or abnormal
+colour and no alarm. Readout B, the torso's vertical shift, sits beside it as a
+cross-check that decides nothing.
+
+The face checks and the motion gate refuse it as they refuse heart rate; so does a capture
+under 55 s, one with less than 8% of the frame's height below the face box, or one with no
+rhythm between 6 and 42 breaths/min, and a weak rhythm is marked indicative. Heart rate's own
+gates - frame-rate band, aspect, clamped box, window quality - do not decide it.
+
+The switch is off by default and stays off until an independent webcam-grade test
+confirms the reading. Readout A was confirmed on lab video (NB_P3_40: 54 of 56 held-out
+recordings within 2 breaths/min of a waist belt); through the app's own code it reproduced
+that run's readings, and five paced captures of the developer read within 1 breath/min of
+the pace (NB_P3_41; device testing, not validation). COHFACE, webcam recordings with a
+breathing belt, has been requested for the independent test. Readout A's evidence and
+limits are in [Card 3 of the model card](docs/model_card.md#readout-identity).
 
 ## The Model
 
@@ -189,18 +220,19 @@ frame rate is not the limit either: resampling a contact PPG to 30 Hz costs 3% o
 beat positions are refined sub-sample. Averaging overlapping model windows recovers 4%,
 because their errors correlate at r ≈ 0.83. A timing-aware training objective is untried.
 
-**Respiratory rate.** The app reports none, although a readout passed a test fixed in
-advance. Read from the motion of the torso below the face - the principal components of
-the whole frame's pixels there, in `app/live_vitals/signal/respiration.py` - it put 54 of 56
+**Respiratory rate, outside the lab.** The breathing reading behind `--rr` was confirmed
+on lab video only. Read from the motion of the torso below the face, it put 54 of 56
 held-out VitalVideos-WW recordings within 2 breaths/min of a waist belt (95% interval
 88–99%; a constant at the training median: 39%), and an encode at the app's recorder
 setting moved no reading (NB_P3_40; the full statement is in the
-[model card](docs/model_card.md#limitations-1)). The app keeps only the face crop, and
-nothing in it - head motion, colour, pulse amplitude or the pulse-rate swing - beat the
-constant (NB_P3_39). The recordings are lossless lab video of seated, still adults with
-the chest in frame, and a close-up phone framing of the same people left too little torso
-below the face to read half of them. Whether the app should keep a whole-frame stream is
-the next question.
+[model card](docs/model_card.md#development-and-evaluation)). Those are lossless
+recordings of seated, still adults with the chest in frame; on live browser captures the
+reading has only the developer's own paced check, which is device testing. Nothing in the
+face crop - head motion, colour, pulse amplitude or the pulse-rate swing - beat the
+constant (NB_P3_39), so the chest must be in view: a close-up phone framing of the same
+people left too little torso below the face to read half of them. The recordings lean
+young, only 7 of the 56 breathe at 8 or fewer or 25 or more breaths/min, and talking,
+movement, lying down and children were not tested.
 
 **In-vehicle conditions.** Zero-shot on PhysDrive: 27.79 bpm MAE, +24.82 bias,
 r = 0.11 - not tracking at all. Training on PhysDrive repaired that corpus and destroyed
@@ -258,6 +290,7 @@ testing it.
 ```powershell
 .\venv\Scripts\python.exe -m app.live_vitals.web.app          # http://localhost:8000
 .\venv\Scripts\python.exe -m app.live_vitals.web.app --https  # https://localhost:8443
+.\venv\Scripts\python.exe -m app.live_vitals.web.app --rr     # with the breathing tile
 ```
 
 HTTPS is needed for camera access from a phone on the LAN; certificates are read from
@@ -268,8 +301,13 @@ A command line exists for recorded video and direct webcam capture:
 ```powershell
 .\venv\Scripts\python.exe -m app.live_vitals models
 .\venv\Scripts\python.exe -m app.live_vitals analyze path\to\video.mp4
+.\venv\Scripts\python.exe -m app.live_vitals analyze path\to\video.mp4 --rr
 .\venv\Scripts\python.exe -m app.live_vitals camera --seconds 60
 ```
+
+`--rr` switches the experimental breathing reading on: on the page, where it combines with
+`--https`, and for `analyze`. `camera` does not take it. Without it, the page and every
+payload are as they were before the switch existed.
 
 ## Verification
 
@@ -292,11 +330,11 @@ the model. `check_rr` reruns the respiratory-rate readout on VitalVideos-WW's tr
 and exits 1 unless it reproduces NB_P3_39's 240 readings exactly; its held-out stage
 (`--stage confirm`) was NB_P3_40's one run and refuses to run again.
 
-`pytest` runs 269 tests on synthetic data only: the heart-rate readout and its gating,
+`pytest` runs 313 tests on synthetic data only: the heart-rate readout and its gating,
 the capture gates, video decoding (AVI, MP4 and browser-style WebM), the web endpoints,
 the HRV harness, the three robustness checks' rules, the respiratory-rate readout and its
-checks, and the capture page itself in headless Chromium.
-Those five page tests
+checks, the breathing stream and its refusals, the command line, and the capture page
+itself in headless Chromium, with the breathing tile and without. Those seven page tests
 carry the `browser` mark and need Playwright's Chromium (`python -m playwright install
 chromium`); `-m "not browser"` leaves them out.
 
@@ -309,7 +347,7 @@ app/live_hr_demo/                  Phase-2 app: 1D POS/CHROM/GREEN demo       (f
 Notebooks/Phase 3 Notebooks/       Preprocessing, dataloader, 7 architectures, v2 retrains
 Notebooks/Phase 2 Notebooks/       1D signal model search and audits
 Data/                              Processing logs and derived audit CSVs
-docs/model_card.md                 One card per shipped model; Card 2 is current
+docs/model_card.md                 One card per shipped model or readout; Cards 2-3 current
 docs/data_sources.md               Dataset provenance, licensing boundary, model weights
 docs/citations.md                  Architecture, classical-method and dataset citations
 docs/notebook_index.md             Notebook chronology and research conclusions
@@ -347,8 +385,10 @@ Respiratory rate followed. A feasibility review found that the earlier classical
 (NB_P3_01) had no reference recorded with the video. On VitalVideos-WW, whose waist belt
 was recorded with it, six camera readouts were screened on the training split and only the
 torso's motion beat a constant (NB_P3_39); one run fixed in advance confirmed it on the
-held-out split (NB_P3_40). The app does not report it: that needs a capture that keeps the
-whole frame.
+held-out split (NB_P3_40). The app now keeps a reduced strip of the torso beside the face
+crop and reads it behind a switch that is off by default: through the app's own code it
+reproduced the confirming run, and paced captures of the developer read as paced
+(NB_P3_41). The default waits on an independent webcam-grade test.
 
 `docs/notebook_index.md` has the chronology.
 

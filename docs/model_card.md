@@ -1,17 +1,18 @@
 # CRVSE Model Cards
 
-This file holds one card per model the project ships, newest last. Each card is
-self-contained: identity, intended use, input contract, training provenance,
-evaluation, limitations, safety and attribution. Adding a model means appending a
-card, not rewriting the file.
+This file holds one card per model or readout the project ships, newest last. Each card
+is self-contained: identity, intended use, input contract, training or development
+provenance, evaluation, limitations, safety and attribution. Adding a model or readout
+means appending a card, not rewriting the file.
 
 | Card | Model | App | Role | Status |
 | --- | --- | --- | --- | --- |
 | 1 | CRVSE PhysFormer Multichannel | `app/live_hr_demo/` (Phase 2, frozen) | experimental, secondary to spectral consensus | superseded |
 | 2 | PhysNet v2 | `app/live_vitals/` (Phase 3, active) | primary estimate, cross-checked by a classical method | current |
+| 3 | Respiratory-rate readout A | `app/live_vitals/` (Phase 3), behind the `--rr` switch | experimental breathing reading; signal processing, no learned parameters | current; the switch is off by default |
 
-Both models are research demonstrations. Neither is a medical device, and neither
-may be used for diagnosis, treatment, triage or monitoring decisions. Each card
+All three are research demonstrations. None is a medical device, and none may be
+used for diagnosis, treatment, triage or monitoring decisions. Each card
 restates this alongside its own scope, because a card read on its own must still
 carry its own warnings.
 
@@ -397,8 +398,9 @@ Not intended for:
 - heart-rate or pulse-rate **variability**: the app reports none, and the one positive
   finding (SDNN, still subjects, one laboratory camera) was not confirmed on an
   independent set under a rule fixed in advance; see Limitations
-- respiratory rate or blood pressure, which the app does not report; the respiratory-rate
-  finding (see Limitations) reads the torso in a whole frame the app does not capture
+- respiratory rate, which this model does not read: the breathing reading behind the
+  app's `--rr` switch comes from the torso below the face, by readout A (Card 3)
+- blood pressure, which the app does not report
 
 ### Input Contract
 
@@ -676,30 +678,11 @@ baselines and phone captures.
   not of the model, and 30 fps sampling costs only 3% of RMSSD when beat positions are
   refined sub-sample.
 
-  - **Respiratory rate was confirmed on lab video, from the torso, and the app reports none.**
-  Tested under a rule fixed before any held-out frame was read (NB_P3_40; readout A,
-  `app/live_vitals/signal/respiration.py`, SHA-256 of its text f9f31fa0…efc2; run
-  2026-11-06):
-
-  > Respiratory rate from the motion of the torso, seated adults at rest. On the 56 of 60
-  > held-out VitalVideos-WW recordings whose waist belt an independent surrogate confirms
-  > (lossless lab video with the chest in frame, not a browser capture), readout A reads the
-  > breathing rate within 2 breaths/min of the belt often enough to clear a bar fixed in
-  > advance: 54 of the 56 recordings it reads (96.4%, 95% interval 87.9-99.0%; within 1
-  > breath/min 91.1%), coverage 100.0%, against 39.3% for a constant at the training median
-  > (exact McNemar p = 4.7e-10). A browser-grade encode (H.264 at 0.65 bits per pixel per
-  > frame, 11 recordings) did not move the reading. Developed on 208 training recordings
-  > (94.7% within 2 breaths/min), where no face-only readout beat the constant. Research use
-  > only: not a medical device, and no clinical reading of the rate.
-
-  The readout is not this card's model: it takes the principal components of the pixels
-  below the padded face box in a whole-frame stream (120x132 at 10 fps), which the app
-  does not capture, and nothing in the face crop - head motion, colour intensity, pulse
-  amplitude or the pulse-rate swing - beat the constant (NB_P3_39). The belt-confirmed
-  recordings lean young (on the held-out split, 17 of 18 participants aged 40 or under
-  against 9 of 12 over 60), only 7 of the 56 breathe at 8 or fewer or 25 or more breaths
-  per minute, and site and skin type are confounded. The same participants' close-up
-  phone recordings left too little torso below the face box to read 6 of 12.
+- **Respiratory rate is not read by this model.** Nothing in the face crop - head motion,
+  colour intensity, pulse amplitude or the pulse-rate swing - beat a constant against a
+  waist belt (NB_P3_39). The breathing reading behind the app's `--rr` switch comes from
+  the torso below the face, by readout A, confirmed on lab video (NB_P3_40); its evidence
+  and limits are in Card 3.
   
 - **MCD-rPPG is the standing accuracy ceiling** — around 10 bpm at training time
   against 2-3 on DLCN and UBFC-rPPG, for every architecture screened. Two candidate
@@ -799,3 +782,222 @@ The classical cross-check implements POS (Wang et al., IEEE TBME 2017) and CHROM
 (de Haan & Jeanne, IEEE TBME 2013), likewise reimplemented from the papers. No
 third-party model code is redistributed in this repository. Project-wide attribution
 is collected in `docs/citations.md`; dataset terms are in `docs/data_sources.md`.
+
+The breathing reading behind the app's `--rr` switch (readout A) is not this model's and
+is not covered by this card. It has its own, below: see Card 3.
+
+---
+
+## Card 3 — Respiratory-rate readout A (Phase 3, `app/live_vitals/`, behind `--rr`)
+
+This card covers the breathing rate the Phase-3 app reads when its server is started with
+`--rr`. Readout A is not a learned model: it is fixed signal processing, the principal
+components of the pixels below the face, with no trained parameters, and nothing in Cards
+1 or 2 transfers to it. The switch is off by default, and without it the page, its
+requests and every payload are as they were before the switch existed.
+
+### Readout Identity
+
+```text
+name: readout A (torso pixel components)
+reading: app/live_vitals/signal/respiration.py, torso_rate
+sha256: f9f31fa03882bba2... (first 16 hex, of the text with LF line endings)
+stream and rules: app/live_vitals/capture/torso.py (TorsoStream, breathing_reading)
+learned parameters: none
+task: breathing rate from the motion of the torso below the face
+unit: breaths/min, shown as a whole number
+switch: --rr, on the web app and on the command line's analyze; off by default
+status: experimental; the default waits on an independent webcam-grade test
+```
+
+`respiration.py` is frozen at the text NB_P3_40 confirmed, whose hash that notebook and
+this card quote. Its own docstring therefore still describes it as connected to nothing in
+the app; `torso.py` is the connection, and calls it unchanged.
+
+### Intended Use
+
+Intended use:
+
+- research and portfolio demonstration, behind a switch that is off by default
+- seated, still adults at rest, facing a webcam in landscape with the shoulders and upper
+  chest in view
+- one breathing rate over the capture's first 60 s, read between 6 and 42 breaths/min
+
+Not intended for:
+
+- diagnosis, treatment, triage or monitoring decisions
+- normal ranges, colours that mean normal or abnormal, alarms, early-warning scores,
+  apnoea or any health status: the page shows none of them
+- talking, movement, exercise, lying down or children, none of which was tested
+- close-up or portrait framing that leaves little of the chest below the face (see
+  Limitations)
+- claims across ages, skin types or breathing rates beyond those the tested recordings
+  cover (see Limitations)
+
+### Input Contract
+
+The stream is a reduction inside the capture's own decode, not a second recording, upload
+or camera stream. Its constants live in `capture/torso.py` and `signal/respiration.py`,
+not in `app/live_vitals/config.py`, whose constants the heart-rate regression checks
+certify.
+
+```text
+geometry          each decoded frame reduced with INTER_AREA to a shorter side of
+                  120 px, aspect kept (640x480 becomes 160x120); only the rows below
+                  the padded face box are kept, all columns, so the face never enters
+                  the stream
+time              blocks of round(fps / 10) consecutive frames averaged (3 at 30 fps);
+                  at least 2 frames per block and 8-13 fps after averaging; the first
+                  60 s read, nothing under 55 s
+region            at least 8% of the reduced height below the box (the least
+                  development read was 7.6%)
+reading           each pixel's grey series detrended and band-passed to 0.08-1.0 Hz;
+                  the first 5 principal components, each read for a spectral peak
+                  within 6-42 breaths/min (a peak on either edge is refused as drift or
+                  noise); the reading is the rate of the most concentrated component
+```
+
+Development read 120x132 frames at 10 fps (VitalVideos-WW's `frames_full`, reduced 8-fold
+from 960x1056 at 60 fps). The app's reduction copies `check_rr.reduced_video`'s
+arithmetic, and on the same files the two give equal readings (NB_P3_41).
+
+### Development and Evaluation
+
+**Development, NB_P3_39** (VitalVideos-WW's training split, 208 recordings with a
+confirmed waist belt). Six camera readouts were screened against a belt recorded with the
+video, each check's method fixed before it ran. Only the torso's motion in the whole frame
+beat a constant at the training median: readout A put 197 of 208 within 2 breaths/min
+(94.7%), against 71 for the constant. Nothing in the face crop - head motion, colour
+intensity, pulse amplitude or the pulse-rate swing - beat the constant. A was chosen over
+readout B, the torso's vertical shift, at a gate on 2026-11-06: the two tied on the gate's
+measure, and A was ahead on mean absolute error (0.61 against 0.73 breaths/min).
+
+**Confirmation, NB_P3_40** (the held-out split; the hash above; run 2026-11-06). Under a
+rule fixed before any held-out frame was read:
+
+> Respiratory rate from the motion of the torso, seated adults at rest. On the 56 of 60
+> held-out VitalVideos-WW recordings whose waist belt an independent surrogate confirms
+> (lossless lab video with the chest in frame, not a browser capture), readout A reads the
+> breathing rate within 2 breaths/min of the belt often enough to clear a bar fixed in
+> advance: 54 of the 56 recordings it reads (96.4%, 95% interval 87.9-99.0%; within 1
+> breath/min 91.1%), coverage 100.0%, against 39.3% for a constant at the training median
+> (exact McNemar p = 4.7e-10). A browser-grade encode (H.264 at 0.65 bits per pixel per
+> frame, 11 recordings) did not move the reading. Developed on 208 training recordings
+> (94.7% within 2 breaths/min), where no face-only readout beat the constant. Research use
+> only: not a medical device, and no clinical reading of the rate.
+
+Mean absolute error 0.53 breaths/min, bias -0.33, 95% limits of agreement -4.98 to +4.32.
+With limits that wide a decimal would be false precision, so the page shows whole
+breaths/min.
+
+**The app's own path, NB_P3_41** (2026-11-08; each section's rule fixed before it ran).
+
+- *Parity.* With the store's face box imposed, the app's stream gave the confirming run's
+  readings on the 12 held-out recordings kept as raw video, lossless and at the app's
+  recorder setting (24 readings, largest difference 3.6e-15 breaths/min). Through
+  `crops_from_video` with the app's own face detector, all 12 were read at both, within
+  0.01 breaths/min of readout A on the stored frames (20 `ok`, 4 indicative). These
+  recordings were already read for the verdict, so they check code; nothing is claimed
+  from them.
+- *Framing.* All 20 landscape webcam videos on disk (UBFC-rPPG 8, MCD-rPPG 12) leave more
+  than the 8% floor below the padded face box (median shares 0.26 and 0.28); UBFC-Phys's
+  square 1024x1024 framing clears in 21 of 26. Geometry only: no breathing was read.
+- *Torso size.* On the training split, the smallest third of torso regions (11-36 rows of
+  132) put 73 of 74 readings within 2 breaths/min and holds 1 of the 11 misses, so the
+  floor stays.
+
+**Device testing, 2026-11-09** (NB_P3_41). Five captures of the developer on the live
+page, laptop webcam in landscape, breathing paced to a metronome at 8, 12, 16, 20 and 24
+breaths/min: readout A read 8.19, 11.87, 15.63, 19.71 and 23.02, all `ok`, at most 0.98
+off, which meets a rule fixed before any capture (at least 4 of 5 within 2 breaths/min).
+Readout B lay within 0.1 of A in each. One person, one room and paced breathing by someone
+who knew the pace: this checks the live path - the browser's capture and encoder, the
+upload, the stream and the page - and is not validation.
+
+**Pending: an independent webcam-grade test.** COHFACE, studio-lit and natural-light
+webcam recordings at 640x480 and 20 fps with a thoracic belt (Heusch, Anjos and Marcel,
+2017), has been requested, and the protocol for it is fixed. The switch's default turns on
+only if its studio sessions confirm; if it is refused, never received, inconclusive or not
+confirmed, the reading stays lab-only, behind the switch, for research.
+
+### Refusal Behaviour
+
+A wrong rate shown with confidence is worse than none, so the reading is refused or
+qualified rather than guessed:
+
+```text
+subject gates     the face checks (face not found, face outside the held box) and the
+                  motion gate refuse breathing as they refuse heart rate; the face
+                  checks' warnings (the face missed in one or two of 12 samples, a
+                  second face, part of the face outside) make it indicative
+too short         a capture under 55 s is not read
+frame rate        fewer than 2 frames per block, or an averaged rate outside 8-13 fps,
+                  is not read
+too little chest  less than 8% of the reduced height below the face box is not read
+no rhythm         no peak between 6 and 42 breaths/min, or one on either edge, is not
+                  read
+weak rhythm       a concentration below 0.561 is shown, marked indicative
+```
+
+Statuses: `ok`, `indicative` and `no_reading` (shown as "no reading"), each with its
+reasons. The heart-rate model's own gates - the frame-rate band, the frame aspect, the
+clamped box - and its window quality never refuse breathing: readout A reads where the
+pulse fails, and in NB_P3_41 it read both files heart rate's framing gate refused.
+
+The 0.561 cut is the development split's lowest fifth of readout A's concentration; 10 of
+its 11 misses lay below it. Both held-out misses did too (there 8 of 10 readings were
+right, against 46 of 46 above it), but that was seen after the run and the flag was
+decided later, so the flag itself is untested.
+
+Readout B, the torso's vertical shift, is shown beside A under Measurement quality and in
+Diagnostics, and decides nothing: it reads the same torso. The page shows the whole-number
+rate, its status chip and its reasons, and in Diagnostics the chosen component's trace,
+its concentration and rank, the rows read, the averaged rate and B. It never shows a
+range, a normal or abnormal colour, an alarm, a score, apnoea or a health status; the chip
+is coloured by status, as heart rate's is, never by the value.
+
+### Limitations
+
+- **Confirmed on lab video, not on live use.** Readout A was confirmed on lossless lab
+  video of seated, still adults with the chest in frame (NB_P3_40), and the app's path on
+  recordings replayed through its own code (NB_P3_41). On live browser captures it has
+  only the developer's paced self-check, which is device testing. The independent
+  webcam-grade test is pending, and until it confirms, the switch stays off by default.
+- **Who was tested.** The belt-confirmed recordings lean young (on the held-out split, 17
+  of 18 participants aged 40 or under against 9 of 12 over 60), only 7 of the 56 breathe
+  at 8 or fewer or 25 or more breaths/min, and site and skin type are confounded.
+  Children, lying down, talking and movement were not tested.
+- **The chest must be in view.** The same participants' close-up iPhone recordings left a
+  median 4.5 of 240 rows below the face box, and only 6 of 12 could be read (NB_P3_40).
+  The page's chest chip and shaded band guide the framing; how users frame themselves has
+  not been measured.
+- **Paced is not spontaneous.** The self-check's breathing followed a metronome.
+  Spontaneous breathing is less regular, and the bar was met on it only in lab recordings.
+- **The face crop carries no breathing rate here.** Head motion, colour intensity, pulse
+  amplitude and the pulse-rate swing each failed to beat a constant (NB_P3_39), which is
+  why the app keeps a separate torso strip.
+- **Agreement between A and B is not corroboration.** Both read the same torso pixels and
+  can fail together; in development they were right together in 188 of 208.
+- **The edges of the stream's rules are untested.** The 8% floor sits near the smallest
+  torso region development read (7.6%), the 8-13 fps band around the 10 fps it read, and
+  the 55 s minimum just under the 60 s it read; nothing below or outside them was read.
+- **Single-operator testing is not validation.**
+
+### Safety Statement
+
+Research demonstration only. Not a medical device. Must not be used for diagnosis,
+treatment, triage or monitoring decisions; the rate carries no clinical interpretation.
+
+The area below the face (shoulders and upper chest) is also analysed, for breathing, in
+memory only; the breathing stream holds no face. As for heart rate, no frame, crop, strip
+or clip is stored: the strip lives in the request's memory and is discarded with it. With
+the switch on, the capture card says so beside the camera.
+
+### Attribution
+
+Readout A, the torso stream and the breathing rules are original code; `resp_rate`, which
+reads each component, is NB_P3_27's readout, the one that set the belt reference. No
+third-party code is used. COHFACE, the requested test set, is described in G. Heusch,
+A. Anjos, S. Marcel, "A Reproducible Study on Remote Heart Rate Measurement",
+arXiv:1709.00962, 2017; its required citation and terms join `docs/data_sources.md` when
+the data is received. Dataset terms for VitalVideos-WW are in `docs/data_sources.md`.
