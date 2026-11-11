@@ -1,0 +1,117 @@
+{
+  "dataset": "VitalVideos-WW",
+  "recordings": 300,
+  "reported_statuses": [
+    "ok",
+    "degraded_capture",
+    "unstable"
+  ],
+  "by_status": {
+    "degraded_capture": {
+      "recordings": 24,
+      "reported": 24,
+      "reported_share": 1.0,
+      "with_reference": 23,
+      "mean_abs_error": 3.340065276489136
+    },
+    "insufficient_quality": {
+      "recordings": 24,
+      "reported": 0,
+      "reported_share": 0.0,
+      "with_reference": 0,
+      "mean_abs_error": NaN
+    },
+    "ok": {
+      "recordings": 252,
+      "reported": 252,
+      "reported_share": 1.0,
+      "with_reference": 249,
+      "mean_abs_error": 0.3695756381910076
+    }
+  },
+  "by_fitzpatrick": {
+    "1": {
+      "recordings": 10,
+      "reported": 10,
+      "reported_share": 1.0,
+      "with_reference": 10,
+      "mean_abs_error": 0.45776729055995913
+    },
+    "2": {
+      "recordings": 82,
+      "reported": 82,
+      "reported_share": 1.0,
+      "with_reference": 79,
+      "mean_abs_error": 0.3680264640389906
+    },
+    "3": {
+      "recordings": 20,
+      "reported": 20,
+      "reported_share": 1.0,
+      "with_reference": 19,
+      "mean_abs_error": 0.3057205065476102
+    },
+    "4": {
+      "recordings": 75,
+      "reported": 75,
+      "reported_share": 1.0,
+      "with_reference": 75,
+      "mean_abs_error": 0.27685624226894406
+    },
+    "5": {
+      "recordings": 56,
+      "reported": 54,
+      "reported_share": 0.9642857142857143,
+      "with_reference": 54,
+      "mean_abs_error": 0.6264302705333523
+    },
+    "6": {
+      "recordings": 57,
+      "reported": 35,
+      "reported_share": 0.6140350877192983,
+      "with_reference": 35,
+      "mean_abs_error": 2.136969408592993
+    }
+  },
+  "by_site": {
+    "CH*": {
+      "recordings": 100,
+      "reported": 79,
+      "reported_share": 0.79,
+      "with_reference": 79,
+      "mean_abs_error": 1.3286183282560629
+    },
+    "CRC/SCH/BET": {
+      "recordings": 100,
+      "reported": 98,
+      "reported_share": 0.98,
+      "with_reference": 97,
+      "mean_abs_error": 0.29364334466090125
+    },
+    "MOL/RING": {
+      "recordings": 100,
+      "reported": 99,
+      "reported_share": 0.99,
+      "with_reference": 96,
+      "mean_abs_error": 0.3687664885882776
+    }
+  },
+  "source": {
+    "file": "recordings_hr_physnet_v2.csv",
+    "rows": 300,
+    "sha256": "6f47aac67ea8fecb42df01b0527a171fc17dae7d955ebd7b9ff55d9f52b5ed4d"
+  },
+  "provenance": {
+    "command": [
+      "summarise_recordings.py",
+      "vitalvideos"
+    ],
+    "git": {
+      "commit": "23b8a02d60c1b07a9c031f3e6598443e7bf42033",
+      "dirty": false,
+      "changed": []
+    },
+    "weights": null,
+    "written_utc": "2026-11-11T14:18:00+00:00"
+  }
+}

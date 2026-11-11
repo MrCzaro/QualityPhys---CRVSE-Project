@@ -1,0 +1,93 @@
+{
+  "dataset": "ECG-Fitness",
+  "set": "primary",
+  "recordings": 80,
+  "by_activity_group": {
+    "01/03": {
+      "recordings": 33,
+      "reported": 13,
+      "refused_by": {
+        "framing": 0,
+        "rate": 0,
+        "motion": 1,
+        "face": 2
+      },
+      "statuses": {
+        "capture_rejected": 3,
+        "degraded_capture": 9,
+        "insufficient_quality": 17,
+        "ok": 4
+      }
+    },
+    "02/04": {
+      "recordings": 19,
+      "reported": 1,
+      "refused_by": {
+        "framing": 0,
+        "rate": 0,
+        "motion": 12,
+        "face": 11
+      },
+      "statuses": {
+        "capture_rejected": 14,
+        "insufficient_quality": 4,
+        "ok": 1
+      }
+    },
+    "05/06": {
+      "recordings": 28,
+      "reported": 1,
+      "refused_by": {
+        "framing": 0,
+        "rate": 0,
+        "motion": 27,
+        "face": 2
+      },
+      "statuses": {
+        "capture_rejected": 27,
+        "degraded_capture": 1
+      }
+    }
+  },
+  "above_bpm": 120.0,
+  "above": {
+    "recordings": 18,
+    "reported": 0,
+    "refused_by": {
+      "framing": 0,
+      "rate": 0,
+      "motion": 14,
+      "face": 3
+    },
+    "statuses": {
+      "capture_rejected": 14,
+      "insufficient_quality": 4
+    },
+    "by_activity": {
+      "01": 1,
+      "02": 0,
+      "03": 2,
+      "04": 4,
+      "05": 5,
+      "06": 6
+    }
+  },
+  "source": {
+    "file": "recordings_hr_physnet_v2.csv",
+    "rows": 100,
+    "sha256": "111db8848a432fd617b5cfe69fe00974a9b79575be36b6c4292a8762d3154418"
+  },
+  "provenance": {
+    "command": [
+      "summarise_recordings.py",
+      "ecg-fitness"
+    ],
+    "git": {
+      "commit": "23b8a02d60c1b07a9c031f3e6598443e7bf42033",
+      "dirty": false,
+      "changed": []
+    },
+    "weights": null,
+    "written_utc": "2026-11-11T14:18:12+00:00"
+  }
+}
