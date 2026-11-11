@@ -11,19 +11,19 @@ clinical decision-making.
 
 ## Evidence at a Glance
 
-Measured end to end through the same code path the app uses. UBFC-Phys and
-VitalVideos were never used in training. Most of the UBFC-rPPG and MCD-rPPG subjects
-below were in the shipped model's training split, so those two rows check the pipeline
-rather than held-out accuracy (see the model card).
+Measured end to end through the same code path the app uses. UBFC-Phys was never used
+in training, and VitalVideos-WW was not used to train the shipped model, v2. Six of the
+8 UBFC-rPPG subjects and 3 of the 6 MCD-rPPG subjects below were in v2's training split,
+so those two rows check the pipeline rather than held-out accuracy (see the model card).
 
 | Evaluation | Result |
 |---|---|
 | UBFC-Phys, 168 recordings, never trained on | rest (T1): **6.97 bpm** window MAE, 3.93 recording MAE |
-| VitalVideos-WW, 300 recordings, zero-shot | **3.12 bpm** window MAE; `ok` recordings **0.37 bpm** (n = 252) |
+| VitalVideos-WW, 300 recordings, zero-shot | **3.12 bpm** window MAE; `ok` recordings **0.37 bpm** (249 of the 252 with a reference reading) |
 | UBFC-rPPG regression set, 8 subjects (6 in training) | 1.24 bpm mean window MAE, −0.78 signed |
-| MCD-rPPG subset, 6 subjects / 12 recordings (3 in training) | 5.29 bpm window RMSE, 12/12 reporting |
+| MCD-rPPG subset, 6 subjects / 12 recordings (3 in training) 
 | Cross-subject validation during training | **5.22 bpm** shared MAE (DLCN 3.08, MCD 6.84, UBFC 3.13) |
-| Pulse oximeter, one resting capture | oximeter 60 → model 61.2, classical 60.6–61.2 |
+| Pulse oximeter, one resting capture (device testing, not validation) | oximeter 60 → model 61.2, classical 60.6–61.2 |
 | Beat timing and pulse-rate variability, Rice iPPG: 12 still subjects, one lab camera, the app's gates bypassed (exploratory; Rice's rig only) | beats timed to **8 ms**; SDNN within 10% of a finger oximeter in **8 of 12**, RMSSD in 5 of 12 |
 | Pulse-rate variability, VitalVideos-WW: 236 recordings the app's gates accept, a rule fixed before the run (NB_P3_37) | beats timed to **15 ms**; 60 s SDNN within 10% of a contact PPG in **9%** (95% 6–14%) - **not confirmed**; RMSSD 3% |
 | Respiratory rate from the motion of the torso, seated adults at rest, VitalVideos-WW: 56 held-out recordings with a confirmed waist belt, lossless lab video, a rule fixed before the run (NB_P3_40) | **54 of 56** within 2 breaths/min of the belt (95% 88–99%), against 39% for a constant - **confirmed**; an encode at the app's recorder setting moved no reading |
@@ -68,7 +68,9 @@ validation.*
 outcome; no frame, crop or clip is persisted. The interface says so while the camera is
 live. With the breathing reading switched on (`--rr`), the area below the face (shoulders
 and upper chest) is also analysed, for breathing, in memory only; the breathing stream
-holds no face.
+holds no face. One dependency reports usage of its own: MediaPipe, the face detector, is
+built to send Google platform and version details, the task's name, timings, call counts
+and error codes. Its log format has no field for an image, a landmark or a reading.
 
 ### It refuses to answer
 
@@ -82,7 +84,7 @@ measurement, not taste:
 | MAD outliers | Windows beyond 3 MADs from the median discarded |
 | Usable windows | Fewer than 3 survivors is not a reading |
 | Usable fraction | Below 0.25 surviving, no value is reported |
-| Acquisition rate | Below 20 fps refused outright; below 27 fps flagged |
+| Acquisition rate | Below 20 fps refused outright; below 27 fps flagged; above 33 fps flagged, since each window then spans less time than in training |
 | Framing | A face box clamped by more than 2% of its side is refused |
 | Face found | The face is looked for in 12 frames spread over the capture: found in 9 or fewer, the capture is refused; in 10 or 11, flagged |
 | Face in the box | Less than half the face inside the frozen face box in any of those frames is refused; more than 5% of it outside is flagged |
@@ -162,11 +164,15 @@ the shared three corpora, taking each model's strongest run:
 
 | Model | Shared MAE | DLCN | MCD | UBFC-rPPG | Checkpoint |
 |---|---:|---:|---:|---:|---:|
-| RhythmFormer | **4.26** | 2.14 | 5.77 | 4.69 | 13.5 MB |
+| PhaseNet (SNR) | 6.15 | 2.88 | 8.56 | 4.68 | 13.5 MB |
 | **PhysNet v2** | **5.22** | 3.08 | 6.84 | 3.13 | **3.1 MB** |
 | PhysFormer v2 | 5.63 | 2.88 | 7.70 | 3.12 | — |
 | PhaseNet (SNR) | 6.15 | 2.88 | 8.56 | 4.69 | — |
 | RhythmMamba v2 | 7.50 | 6.56 | 8.30 | 3.12 | — |
+
+The UBFC-rPPG column rests on 7 validation subjects and barely depends on the model: two
+pairs of models score identically (3.12 and 4.68), and v2 scored 3.134 at every epoch its
+notebook printed from 16 to 30. It cannot rank them; DLCN and MCD-rPPG do.
 
 TYrPPG and EfficientPhys were dropped at the screen stage - 10.77 and 12.71 shared MAE,
 and TYrPPG at roughly 26 minutes per epoch - and were not retrained.
@@ -190,8 +196,10 @@ architectures:
 | RhythmMamba | 6.83 | 7.50 |
 
 PhaseNet is the cleanest evidence: both variants ran in one notebook with everything
-else fixed. RhythmMamba is the exception and got slightly worse, so this is a strong
-tendency rather than a rule. The gains land hardest on MCD-rPPG, which had been the
+else fixed. The other three pairs also cross a change of validation split - the
+screen's 148 subjects against the SNR runs' 157, with 66 in both - so their gaps mix the
+loss with the split. RhythmMamba is the exception and got slightly worse, so this is a
+strong tendency rather than a rule. The gains land hardest on MCD-rPPG, which had been the
 ceiling for every architecture screened.
 
 ## What It Cannot Do
@@ -253,8 +261,8 @@ references stay below 120 bpm (13 of 296 above 100), and the training corpora ho
 23 recordings above 120. ECG-Fitness has 18 recordings above 120 bpm in its primary set,
 but 15 are during exercise, and the app now reports none of them: the motion gate
 refuses 14 and the quality gates the other 4. What evidence exists is unfavourable:
-UBFC-rPPG, the fastest resting corpus at 90-123 bpm, carries the only negative
-validation bias, and the regression set's largest error is on its fastest subject.
+on UBFC-rPPG, the fastest resting corpus at 90-123 bpm, the regression set reads low on
+average (−0.78 bpm), and its largest error is on its fastest subject.
 
 **Slow pulses, browser compression and lower frame rates.** Each was tested once, under a
 rule fixed before it ran (NB_P3_38; VitalVideos-WW, through the app's own code). Below
@@ -294,7 +302,8 @@ testing it.
 ```
 
 HTTPS is needed for camera access from a phone on the LAN; certificates are read from
-`app/live_hr_demo/certs/`.
+`app/live_hr_demo/certs/`. With `--https` the server listens on every network interface
+and asks for no login, so run it only on a network you trust.
 
 A command line exists for recorded video and direct webcam capture:
 
@@ -330,13 +339,13 @@ the model. `check_rr` reruns the respiratory-rate readout on VitalVideos-WW's tr
 and exits 1 unless it reproduces NB_P3_39's 240 readings exactly; its held-out stage
 (`--stage confirm`) was NB_P3_40's one run and refuses to run again.
 
-`pytest` runs 313 tests on synthetic data only: the heart-rate readout and its gating,
+`pytest` runs 332 tests on synthetic data only: the heart-rate readout and its gating,
 the capture gates, video decoding (AVI, MP4 and browser-style WebM), the web endpoints,
-the HRV harness, the three robustness checks' rules, the respiratory-rate readout and its
-checks, the breathing stream and its refusals, the command line, and the capture page
-itself in headless Chromium, with the breathing tile and without. Those seven page tests
-carry the `browser` mark and need Playwright's Chromium (`python -m playwright install
-chromium`); `-m "not browser"` leaves them out.
+the HRV harness, the MCD-subset evaluation, the three robustness checks' rules, the
+respiratory-rate readout and its checks, the breathing stream and its refusals, the
+command line, and the capture page itself in headless Chromium, with the breathing tile
+and without. Those seven page tests carry the `browser` mark and need Playwright's
+Chromium (`python -m playwright install chromium`); `-m "not browser"` leaves them out.
 
 
 ## Repository Map
@@ -346,10 +355,10 @@ app/live_vitals/                   Phase-3 app: frame-based model, web + CLI  (c
 app/live_hr_demo/                  Phase-2 app: 1D POS/CHROM/GREEN demo       (frozen)
 Notebooks/Phase 3 Notebooks/       Preprocessing, dataloader, 7 architectures, v2 retrains
 Notebooks/Phase 2 Notebooks/       1D signal model search and audits
-Data/                              Processing logs and derived audit CSVs
+Data/                              Processing logs, frozen splits, evaluation summaries
 docs/model_card.md                 One card per shipped model or readout; Cards 2-3 current
 docs/data_sources.md               Dataset provenance, licensing boundary, model weights
-docs/citations.md                  Architecture, classical-method and dataset citations
+docs/citations.md                  Architecture and classical-method citations
 docs/notebook_index.md             Notebook chronology and research conclusions
 LICENSE                            Apache-2.0, for project code and documentation
 ```
@@ -371,8 +380,8 @@ bias for resting adults. Calibration was fitted and rejected: linear de-shrinkag
 a correct slope at 38% worse MAE.
 
 **Phase 3** moved to frame-based models that consume video directly and reconstruct
-waveforms. Three corpora were re-preprocessed into a unified schema, six architectures
-were screened under one fixed pipeline, and the SNR-loss retrain produced the current
+waveforms. Three corpora were re-preprocessed into a unified schema, seven architectures
+were trained under one fixed pipeline, and the SNR-loss retrain produced the current
 checkpoint. The shrinkage bias is gone: validation bias is +0.40 bpm on DLCN and +0.45 on
 MCD-rPPG.
 
@@ -396,9 +405,9 @@ reproduced the confirming run, and paced captures of the developer read as paced
 
 | Dataset | Role | Access |
 |---|---|---|
-| MCD-rPPG | training + held-out evaluation | most permissive source |
+| MCD-rPPG | training; a 6-subject subset checked through the app, 3 of them trained on | CC BY 4.0 (Hugging Face release) |
 | DLCN | training, low-light robustness | CC BY-NC-SA 4.0 (Kaggle release) |
-| UBFC-rPPG | training + held-out evaluation | research use, no formal licence |
+| UBFC-rPPG | training; an 8-subject regression set, 6 of them trained on | research use, no formal licence |
 | PhysDrive | zero-shot in-vehicle benchmark | per request |
 | UBFC-Phys | held-out evaluation: rest, speech and arithmetic tasks | per request / registration |
 | ECG-Fitness | refusal benchmark only, never trained on: exercise, high heart rate | signed request, no redistribution |
