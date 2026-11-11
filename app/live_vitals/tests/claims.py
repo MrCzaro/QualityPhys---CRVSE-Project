@@ -5,8 +5,8 @@ A claim quotes a stretch of a document exactly as written, with each figure it c
 and names one source per braced figure, in order:
 
 - summary(path, *keys): a value in a committed JSON file;
-- printed(notebook, pattern): a number a committed notebook printed, the pattern's first group,
-  matching exactly once in the notebook's outputs;
+- printed(notebook, pattern, group): a number a committed notebook printed, the pattern's first
+  group or the one `group` names, matching exactly once in the notebook's outputs;
 - constant(module, name, *keys): a constant of the app's code, such as a gate's threshold;
 - counted(path, where, distinct): the rows of a committed CSV that match, or their distinct values;
 - computed(function): a value a function works out from the committed files;
@@ -20,6 +20,7 @@ import csv
 import json
 import math
 import random
+import re
 from dataclasses import dataclass
 
 
@@ -34,8 +35,8 @@ def summary(path, *keys, scale=1.0):
     return Source("summary", (path, *keys), scale)
 
 
-def printed(notebook, pattern, scale=1.0):
-    return Source("printed", (notebook, pattern), scale)
+def printed(notebook, pattern, scale=1.0, group=1):
+    return Source("printed", (notebook, pattern, group), scale)
 
 
 def constant(module, name, *keys, scale=1.0):
@@ -88,16 +89,22 @@ def exempt(doc, quote, reason):
     return Exempt(doc, quote, reason)
 
 
-# The stretches the coverage scan reads: (document, first heading, the heading after the last).
-SCANNED = [("README.md", None, None)]
-
 README = "README.md"
+CARD = "docs/model_card.md"
+
+# The stretches the coverage scan reads: (document, first heading, the heading after the last).
+# Card 1, the Phase-2 model's, is not read yet.
+SCANNED = [(README, None, None),
+           (CARD, "## Card 2 — PhysNet v2", None)]
 
 # Committed results.
 UBFC_PHYS = "Data/ubfc_phys_eval/summary_hr_physnet_v2.json"
+UBFC_PHYS_POS = "Data/ubfc_phys_eval/summary_hr_spectral.json"
 VITALVIDEOS = "Data/vitalvideos_eval/summary_hr_physnet_v2.json"
+VITALVIDEOS_HELD_OUT = "Data/vitalvideos_eval/summary_hr_physnet_v2_split-val.json"
 UBFC_REGRESSION = "app/live_vitals/scripts/ubfc_baseline_hr_physnet_v2.json"
 MCD_SUBSET = "Data/mcd_subset_eval/summary_hr_physnet_v2.json"
+MCD_SUBSET_POS = "Data/mcd_subset_eval/summary_hr_spectral.json"
 RICE = "Data/rice_hrv_eval/summary_hr_physnet_v2_crop-frames_clamped.json"
 VARIABILITY = "Data/vv_hrv_eval/summary_stage2.json"
 BREATHING = "Data/rr_eval/summary_confirm.json"
@@ -108,6 +115,8 @@ FRAME_RATE = "Data/hr_robustness/summary_frame_rate.json"
 ECG_FITNESS = "Data/ecg_fitness_eval/summary_hr_physnet_v2.json"
 # Aggregates of the per-recording files, which are not committed.
 VITALVIDEOS_REPORTING = "Data/vitalvideos_eval/summary_reporting_hr_physnet_v2.json"
+VITALVIDEOS_REPORTING_POS = "Data/vitalvideos_eval/summary_reporting_hr_spectral.json"
+SHARED_MISSES = "Data/ubfc_phys_eval/summary_shared_misses_hr_physnet_v2.json"
 ECG_FITNESS_REFUSALS = "Data/ecg_fitness_eval/summary_refusals_hr_physnet_v2.json"
 FROM_VIDEO = "Data/mcd_hrv_eval/summary_from_video.json"
 SAMPLING_CEILING = "Data/mcd_hrv_eval/summary_sampling_ceiling.json"
@@ -123,6 +132,8 @@ RHYTHMMAMBA_V2 = "NB_P3_21_HR_RhythmMamba_v2.ipynb"
 RHYTHMFORMER = "NB_P3_22_HR_RhythmFormer.ipynb"
 PHASENET = "NB_P3_23_HR_PhaseNet.ipynb"
 PACED = "NB_P3_41_RR_App_Path.ipynb"
+BREATHING_SCREEN = "NB_P3_39_RR_Exploration.ipynb"
+UBFC_PHYS_REVIEW = "NB_P3_26_UBFC-Phys_evaluation_review.ipynb"
 SCREEN_PHYSNET = "NB_P3_08_HR_PhysNet_Training.ipynb"
 SCREEN_PHYSFORMER = "NB_P3_09_HR_PhysFormer_Training.ipynb"
 SCREEN_RHYTHMMAMBA = "NB_P3_10_HR_RhythmMamba_Training.ipynb"
@@ -187,11 +198,53 @@ def readout_a(*keys, scale=1.0):
     return summary(BREATHING, "held_out", "readouts", "A pixel components", *keys, scale=scale)
 
 
+def readout_b(*keys, scale=1.0):
+    """A result of the held-out breathing run, for readout B."""
+    return summary(BREATHING, "held_out", "readouts", "B vertical shift, described", *keys,
+                   scale=scale)
+
+
+def developed(readout, *keys, scale=1.0):
+    """A result of the breathing readouts on the training split (NB_P3_39, rerun by check_rr)."""
+    name = {"A": "A pixel components", "B": "B vertical shift, described"}[readout]
+    return summary(BREATHING_DEV, "readouts", name, *keys, scale=scale)
+
+
+def band(index, key):
+    """Readout A on the held-out split, in one of the development's concentration bands."""
+    return summary(BREATHING, "held_out", "concentration", "bands", index, key)
+
+
+def off_pace(pace):
+    """How far readout A read from one pace, from NB_P3_41's table of the paced captures."""
+    return printed(PACED, rf"(?m)^ *{pace} +\d+ +ok +[\d.]+ +[\d.]+ +\d+ +([\d.]+)")
+
+
+def torso(name, *keys, scale=1.0):
+    return constant(TORSO, name, *keys, scale=scale)
+
+
+def smallest_torso():
+    """The smallest torso region development read, as a percentage of the frame's height."""
+    return derived(lambda rows, height: 100 * rows / height,
+                   printed(PACED, r"torso regions (\d+)-\d+ rows of \d+"),
+                   printed(PACED, r"torso regions \d+-\d+ rows of (\d+)"))
+
+
+def respiration(name, *keys, scale=1.0):
+    return constant(RESPIRATION, name, *keys, scale=scale)
+
+
 def constant_share():
     """The held-out share a constant at the training median put within 2 breaths/min."""
     return derived(lambda hits, n: 100 * hits / n,
                    summary(BREATHING, "held_out", "baseline_within_2"),
                    summary(BREATHING, "held_out", "scored"))
+
+
+def slow(estimator, *keys, scale=1.0):
+    """A result of the slow-pulse check on VitalVideos-WW."""
+    return summary(LOW_HR, "sets", "VitalVideos-WW", "estimators", estimator, *keys, scale=scale)
 
 
 def skin(fitzpatrick):
@@ -206,9 +259,21 @@ def activity(code):
     return summary(ECG_FITNESS, "sets", "primary_by_activity", code)
 
 
-def reporting(group, key, field, scale=1.0):
+def wrong_readings(key):
+    """ECG-Fitness recordings reported more than 10 bpm off, over all its activities."""
+    return total(*(summary(ECG_FITNESS, "supplementary_not_preregistered",
+                           "recordings_reported_off_by_more_than_10_bpm", code, key)
+                   for code in ("01", "02", "03", "04", "05", "06")))
+
+
+def reporting(group, key, field, scale=1.0, path=VITALVIDEOS_REPORTING):
     """VitalVideos-WW's reporting by status, Fitzpatrick type or site."""
-    return summary(VITALVIDEOS_REPORTING, group, key, field, scale=scale)
+    return summary(path, group, key, field, scale=scale)
+
+
+def shared_misses(role, key):
+    """UBFC-Phys rest windows where an estimator and the cross-check agree while both miss."""
+    return summary(SHARED_MISSES, "estimators", role, key)
 
 
 def refused(*keys):
@@ -218,6 +283,88 @@ def refused(*keys):
 
 def rhythmformer_parameters():
     return printed(RHYTHMFORMER, r"RhythmFormer params: ([\d.]+) M")
+
+
+def screen_parameters(notebook, model):
+    return printed(notebook, rf"{model} params: ([\d.]+) M")
+
+
+SCREEN_EPOCH = (r"\[val\] MAE (?P<mae>[\d.]+) \| RMSE [\d.]+ \| r (?P<r>[-\d.]+) \| n \d+\n +"
+                r"per-dataset MAE: \{'DLCN': (?P<DLCN>[\d.]+), 'MCD': (?P<MCD>[\d.]+), "
+                r"'UBFC-rPPG': (?P<UBFC>[\d.]+)\}(?=(?s:.*)DONE \| best val HR MAE: (?P=mae)\b)")
+
+
+def screen_epoch(notebook, field):
+    """A figure of the screen epoch whose validation MAE the notebook's DONE line names as its
+    best: r, or one corpus's MAE."""
+    return printed(notebook, SCREEN_EPOCH, group=field)
+
+
+COMPARISON_COLUMNS = ("v1_screen", "baseline", "plus_physdrive", "delta_+physdrive")
+
+
+def comparison(row, column):
+    """A cell of NB_P3_18's table setting v2 against the screen's PhysNet and against the variant
+    that trained on PhysDrive."""
+    skip = r"(?:[-\w.]+ +)" * COMPARISON_COLUMNS.index(column)
+    return printed(V2, r"v1_screen +baseline +plus_physdrive[^=]*?\n" + re.escape(row) + " +"
+                   + skip + r"([-\d.]+)")
+
+
+def change(row):
+    """v2's figure less the screen's, in that table."""
+    return derived(lambda before, after: after - before, comparison(row, "v1_screen"),
+                   comparison(row, "baseline"))
+
+
+def training_set(run, pattern):
+    """A figure NB_P3_18 printed about one run's training set."""
+    return printed(V2, rf"\[{run}\] train recs " + pattern)
+
+
+def baseline_epoch(epoch):
+    """UBFC-rPPG's validation MAE at one epoch of the shipped run."""
+    return printed(V2, r"\[baseline\] ep" + str(epoch) + r"/30 \|[^\n]*'UBFC-rPPG': ([\d.]+)")
+
+
+def three_values_from():
+    """The first epoch from which the shipped run's UBFC-rPPG figure takes three values at most."""
+    return derived(lambda *values: next(epoch for epoch in range(1, 31)
+                                        if len(set(values[epoch - 1:])) <= 3),
+                   *(baseline_epoch(epoch) for epoch in range(1, 31)))
+
+
+def baseline_values(position):
+    """One of the UBFC-rPPG figures the shipped run printed from epoch 8 to 30, smallest first;
+    NaN unless there are exactly three."""
+    return derived(lambda *values: sorted(set(values))[position] if len(set(values)) == 3
+                   else math.nan, *(baseline_epoch(epoch) for epoch in range(8, 31)))
+
+
+def regression(subject, key):
+    """One subject of the UBFC-rPPG regression set, from the committed baseline."""
+    return summary(UBFC_REGRESSION, "subjects", subject, key)
+
+
+def subset(group, *keys, path=MCD_SUBSET):
+    """The MCD-rPPG subset's results for a group of its recordings."""
+    return summary(path, "groups", group, *keys)
+
+
+def phys(task, *keys, path=UBFC_PHYS):
+    """UBFC-Phys's primary results for one task."""
+    return summary(path, "tasks", task, "primary", *keys)
+
+
+def thinned(estimator, rate, *keys):
+    """A result of the frame-rate check at one rate."""
+    def pick(repo):
+        node = next(entry for entry in _json(repo, FRAME_RATE)["estimators"][estimator]["rates"]
+                    if entry["rate"] == rate)
+        for key in keys:
+            node = node[key]
+        return node
+    return computed(pick)
 
 
 def _json(repo, path):
@@ -234,10 +381,10 @@ def _trained(repo, corpus):
             if row["dataset"] == corpus and row["split"] == "train"}
 
 
-def screen_validation(repo):
-    """The screen's validation subjects, replayed from the committed processing logs with
-    NB_P3_07's filters and seed-42 shuffle, over the three corpora indexed before NB_P3_18 added
-    PhysDrive."""
+def screen_subjects(repo):
+    """The screen's subjects in its shuffled order, replayed from the committed processing logs
+    with NB_P3_07's filters and seed-42 shuffle, over the three corpora indexed before NB_P3_18
+    added PhysDrive."""
     def kept(row, frames):
         return (row["usable"] == "True" and float(row["cardiac_sqi"] or "nan") >= 0.05
                 and (not frames or float(row["n_frames"]) >= 160))
@@ -251,6 +398,12 @@ def screen_validation(repo):
               for row in _rows(repo, "Data/processing_log_ubfc_rppg.csv")}
     subjects = sorted(index)
     random.Random(42).shuffle(subjects)
+    return subjects
+
+
+def screen_validation(repo):
+    """The screen's validation subjects: the first fifth of its shuffle."""
+    subjects = screen_subjects(repo)
     return set(subjects[:max(1, round(0.2 * len(subjects)))])
 
 
@@ -286,6 +439,12 @@ def physnet_parameters(repo):
     return sum(parameter.numel() for parameter in PhysNet().parameters())
 
 
+def physnet_state_tensors(repo):
+    from app.live_vitals.models.architectures.physnet import PhysNet
+
+    return len(PhysNet().state_dict())
+
+
 def regression_references(repo):
     """The reference heart rates of the UBFC-rPPG regression set's subjects."""
     return [entry["reference_hr"] for entry in _json(repo, UBFC_REGRESSION)["subjects"].values()]
@@ -294,7 +453,7 @@ def regression_references(repo):
 CRITERION = "the agreement criterion, fixed before the run"
 LEVEL = "the confidence level of the interval"
 
-CLAIMS = [
+README_CLAIMS = [
     # Evidence at a glance.
     claim(README, "Six of the\n{8} UBFC-rPPG subjects and {3} of the {6} MCD-rPPG subjects below",
           subjects(ubfc_regression), trained(mcd_subset, "MCD"), subjects(mcd_subset)),
@@ -428,12 +587,12 @@ CLAIMS = [
           best_shared(RHYTHMMAMBA_V2), best_on(RHYTHMMAMBA_V2, "DLCN"),
           best_on(RHYTHMMAMBA_V2, "MCD"), best_on(RHYTHMMAMBA_V2, "UBFC-rPPG")),
     claim(README, "The UBFC-rPPG column rests on {7} validation subjects and barely depends on "
-                  "the model: two\npairs of models score identically ({3.12} and {4.68}), and v2 "
-                  "scored {3.134} at every epoch its",
+                  "the model: two\npairs of models score identically ({3.12} and {4.68}), and from "
+                  "epoch {8} on v2's own figure was\nalways {3.118}, {3.134} or {4.685}.",
           counted(SPLIT, {"dataset": "UBFC-rPPG", "split": "val"}, distinct="subject"),
           same(best_on(PHYSFORMER_V2, "UBFC-rPPG"), best_on(RHYTHMMAMBA_V2, "UBFC-rPPG")),
           same(best_on(RHYTHMFORMER, "UBFC-rPPG"), best_on(PHASENET, "UBFC-rPPG", "snr")),
-          best_on(V2, "UBFC-rPPG", "baseline")),
+          three_values_from(), baseline_values(0), baseline_values(1), baseline_values(2)),
     claim(README, "TYrPPG and EfficientPhys were dropped at the screen stage - {10.77} and {12.71} "
                   "shared MAE",
           screen_best(SCREEN_TYRPPG), screen_best(SCREEN_EFFICIENTPHYS)),
@@ -589,6 +748,637 @@ CLAIMS = [
           counted(VITALVIDEOS_SPLIT, {"split": "val"})),
 ]
 
+CARD_2 = [
+    # Model identity and input contract.
+    claim(CARD, "size: {3.11} MB, {79} state-dict tensors",
+          summary(LOW_HR, "provenance", "weights", "bytes", scale=1e-6),
+          computed(physnet_state_tensors)),
+    claim(CARD, "parameters: {768,577} ({0.769} M, all trainable)",
+          computed(physnet_parameters), computed(physnet_parameters, scale=1e-6)),
+    claim(CARD, "input tensor: [1, 3, {160}, {72}, {72}] float32",
+          setting("CLIP_LEN"), setting("TARGET_SIZE"), setting("TARGET_SIZE")),
+    claim(CARD, "max(w,h) x (1 + {0.6}) padding", setting("CROP_PADDING")),
+    claim(CARD, "one median box from {12} sampled frames", setting("N_DETECT_FRAMES")),
+    claim(CARD, "clip length: {160} frames\nframe rate: {30} fps; higher is decimated",
+          setting("CLIP_LEN"), setting("TARGET_FPS")),
+    claim(CARD, "by FFT with {8}x zero-padding and parabolic peak\nrefinement, searched over "
+                "{0.66}-{3.0} Hz. Overlapping windows advance by {80} frames",
+          setting("FFT_PAD_FACTOR"), setting("HR_LOW_HZ"), setting("HR_HIGH_HZ"),
+          setting("WINDOW_STRIDE")),
+
+    # Training reference.
+    claim(CARD, "The architecture screen below split {739} subjects and held out {148}.",
+          computed(lambda repo: len(screen_subjects(repo))),
+          computed(lambda repo: len(screen_validation(repo)))),
+    claim(CARD, "so the same shuffle ran\nover {785} subjects and held out {157}",
+          counted(SPLIT, {"split": ("train", "val"),
+                          "dataset": ("DLCN", "MCD", "UBFC-rPPG", "PhysDrive")},
+                  distinct=("dataset", "subject")),
+          counted(SPLIT, {"split": "val", "dataset": ("DLCN", "MCD", "UBFC-rPPG", "PhysDrive")},
+                  distinct=("dataset", "subject"))),
+    claim(CARD, "cross-subject validation, {148} val subjects):",
+          printed(SCREEN_PHYSNET, r"val subjects: (\d+)")),
+    claim(CARD, "| RhythmMamba | {4.92} M | {6.83} | {0.57} | {2.32} | {10.49} | {4.19} |",
+          screen_parameters(SCREEN_RHYTHMMAMBA, "RhythmMamba"), screen_best(SCREEN_RHYTHMMAMBA),
+          *(screen_epoch(SCREEN_RHYTHMMAMBA, field) for field in ("r", "DLCN", "MCD", "UBFC"))),
+    claim(CARD, "| **PhysNet** | **{0.77} M** | **{7.31}** | {0.59} | {3.24} | {10.69} | "
+                "{2.80} |",
+          screen_parameters(SCREEN_PHYSNET, "PhysNet"), screen_best(SCREEN_PHYSNET),
+          *(screen_epoch(SCREEN_PHYSNET, field) for field in ("r", "DLCN", "MCD", "UBFC"))),
+    claim(CARD, "| PhysFormer | {7.38} M | {9.71} | {0.47} | {2.14} | {15.93} | {2.80} |",
+          screen_parameters(SCREEN_PHYSFORMER, "PhysFormer"), screen_best(SCREEN_PHYSFORMER),
+          *(screen_epoch(SCREEN_PHYSFORMER, field) for field in ("r", "DLCN", "MCD", "UBFC"))),
+    claim(CARD, "| TYrPPG | {2.85} M | {10.77} | {0.45} | {7.52} | {13.61} | {2.80} |",
+          screen_parameters(SCREEN_TYRPPG, "TYrPPG"), screen_best(SCREEN_TYRPPG),
+          *(screen_epoch(SCREEN_TYRPPG, field) for field in ("r", "DLCN", "MCD", "UBFC"))),
+    claim(CARD, "| EfficientPhys | {2.16} M | {12.71} | {0.39} | {2.93} | {20.77} | {2.80} |",
+          screen_parameters(SCREEN_EFFICIENTPHYS, "EfficientPhys"),
+          screen_best(SCREEN_EFFICIENTPHYS),
+          *(screen_epoch(SCREEN_EFFICIENTPHYS, field) for field in ("r", "DLCN", "MCD", "UBFC"))),
+    claim(CARD, "score exactly {2.80} on UBFC-rPPG, whose {8} validation subjects cannot",
+          same(*(screen_epoch(notebook, "UBFC") for notebook in
+                 (SCREEN_PHYSNET, SCREEN_PHYSFORMER, SCREEN_TYRPPG, SCREEN_EFFICIENTPHYS))),
+          computed(lambda repo: sum(subject.startswith("UBFC-rPPG/")
+                                    for subject in screen_validation(repo)))),
+    claim(CARD, "statistically tied with RhythmMamba — {0.48} bpm",
+          derived(lambda chosen, best: chosen - best, screen_best(SCREEN_PHYSNET),
+                  screen_best(SCREEN_RHYTHMMAMBA))),
+    claim(CARD, "trains on {1603} recordings (MCD {959},\nDLCN {609}, UBFC-rPPG {35}) at {3206} "
+                "clips per epoch. Best cross-subject validation MAE\n**{5.22} bpm at epoch "
+                "{27}**",
+          training_set("baseline", r"(\d+) by ds"),
+          training_set("baseline", r"\d+ by ds \{'MCD': (\d+)"),
+          training_set("baseline", r"[^\n]*'DLCN': (\d+)"),
+          training_set("baseline", r"[^\n]*'UBFC-rPPG': (\d+)"),
+          training_set("baseline", r"[^\n]*clips/epoch (\d+)"),
+          best_shared(V2, "baseline"),
+          printed(V2, r"\[baseline\] DONE \| best shared MAE [\d.]+ @ep ?(\d+)")),
+    claim(CARD, "| MCD-rPPG | {10.69} | **{6.84}** | {-3.85} |",
+          comparison("MCD", "v1_screen"), comparison("MCD", "baseline"), change("MCD")),
+    claim(CARD, "| DLCN | {3.24} | **{3.08}** | {-0.16} |",
+          comparison("DLCN", "v1_screen"), comparison("DLCN", "baseline"), change("DLCN")),
+    claim(CARD, "| UBFC-rPPG | {2.80} | {3.13} | {+0.33} |",
+          comparison("UBFC-rPPG", "v1_screen"), comparison("UBFC-rPPG", "baseline"),
+          change("UBFC-rPPG")),
+    claim(CARD, "| shared-3 (checkpoint metric) | {7.31} | **{5.22}** | {-2.09} |",
+          comparison("shared-3 (ckpt metric)", "v1_screen"),
+          comparison("shared-3 (ckpt metric)", "baseline"), change("shared-3 (ckpt metric)")),
+    claim(CARD, "| PhysDrive (zero-shot) | not run | {27.79} | — |",
+          comparison("PhysDrive", "baseline")),
+    claim(CARD, "v1's is the screen's ({148}\nsubjects, {425} recordings), v2's is NB_P3_18's "
+                "({157} subjects, {475} recordings with\nPhysDrive's), and {66} subjects are "
+                "in both",
+          printed(SCREEN_PHYSNET, r"val subjects: (\d+)"),
+          printed(SCREEN_PHYSNET, r"val recs: (\d+)"),
+          counted(SPLIT, {"split": "val", "dataset": ("DLCN", "MCD", "UBFC-rPPG", "PhysDrive")},
+                  distinct=("dataset", "subject")),
+          v2_validation("ALL", "n"), computed(in_both_validation_sets)),
+    claim(CARD, "from epoch {8} on, NB_P3_18 printed only\n{3.118}, {3.134} or {4.685} for it.",
+          three_values_from(), baseline_values(0), baseline_values(1), baseline_values(2)),
+    claim(CARD, "architecture screened: {10.69} down to {6.84} bpm. The same substitution on "
+                "PhysFormer\nmoved its MCD figure from {15.93} to {7.70} (NB_P3_20, across the "
+                "same change of split),\nand on PhaseNet, whose two variants ran on one split "
+                "in one notebook, from {15.49} to\n{8.56} (NB_P3_23)",
+          comparison("MCD", "v1_screen"), best_on(V2, "MCD", "baseline"),
+          screen_epoch(SCREEN_PHYSFORMER, "MCD"), best_on(PHYSFORMER_V2, "MCD"),
+          best_on(PHASENET, "MCD", "native"), best_on(PHASENET, "MCD", "snr")),
+    claim(CARD, "Validation agreement for the shipped run, {475} windows:",
+          v2_validation("ALL", "n")),
+    claim(CARD, "| Dataset | n | MAE | RMSE | Bias | {95%} limits of agreement | Pearson r |",
+          defined(LEVEL)),
+    claim(CARD, "| DLCN | {168} | {3.08} | {9.19} | {+0.40} | {-17.64} to {+18.44} | {0.80} |",
+          *(v2_validation("DLCN", column) for column in V2_COLUMNS)),
+    # The table NB_P3_18 printed rounds MCD's 6.835 down; its DONE line holds it to three places.
+    claim(CARD, "| MCD-rPPG | {232} | {6.84} | {15.05} | {+0.45} | {-29.10} to {+30.01} | "
+                "{0.54} |",
+          v2_validation("MCD", "n"), best_on(V2, "MCD", "baseline"),
+          *(v2_validation("MCD", column) for column in V2_COLUMNS[2:])),
+    claim(CARD, "| UBFC-rPPG | {7} | {3.13} | {5.86} | {-3.13} | {-13.63} to {+7.36} | {0.97} |",
+          *(v2_validation("UBFC-rPPG", column) for column in V2_COLUMNS)),
+    claim(CARD, "| PhysDrive (zero-shot) | {68} | {27.79} | {38.20} | {+24.82} | {-32.53} to "
+                "{+82.16} | {0.11} |",
+          *(v2_validation("PhysDrive", column) for column in V2_COLUMNS)),
+    claim(CARD, "| all | {475} | {8.45} | {18.71} | {+3.87} | {-32.04} to {+39.78} | {0.42} |",
+          *(v2_validation("ALL", column) for column in V2_COLUMNS)),
+    claim(CARD, "Adding {198} PhysDrive recordings to the\ntraining mix (`plus_physdrive`, "
+                "{1801} recordings) improved PhysDrive itself from {27.79}\nto {19.19} bpm but "
+                "collapsed everything else: DLCN {3.08} to {11.52}, MCD {6.84} to {13.98},\n"
+                "UBFC-rPPG {3.13} to {22.61}",
+          training_set("plus_physdrive", r"[^\n]*'PhysDrive': (\d+)"),
+          training_set("plus_physdrive", r"(\d+) by ds"),
+          comparison("PhysDrive", "baseline"), comparison("PhysDrive", "plus_physdrive"),
+          comparison("DLCN", "baseline"), comparison("DLCN", "plus_physdrive"),
+          comparison("MCD", "baseline"), comparison("MCD", "plus_physdrive"),
+          comparison("UBFC-rPPG", "baseline"), comparison("UBFC-rPPG", "plus_physdrive")),
+
+    # Evaluation: the UBFC-rPPG regression set.
+    *(claim(CARD, row, *(regression(subject, key)
+                               for key in ("value", "reference_hr", "error", "mae")))
+      for subject, row in (
+          ("11", "| 11 | {120.18} | {123.33} | {-3.15} | {2.32} | ok |"),
+          ("13", "| 13 | {108.40} | {108.63} | {-0.23} | {1.04} | ok |"),
+          ("24", "| 24 | {106.32} | {108.98} | {-2.66} | {2.38} | unstable |"),
+          ("25", "| 25 | {89.02} | {90.43} | {-1.41} | {1.46} | ok |"),
+          ("34", "| 34 | {115.87} | {115.80} | {+0.07} | {0.43} | ok |"),
+          ("35", "| 35 | {109.17} | {108.23} | {+0.95} | {0.70} | ok |"),
+          ("42", "| 42 | {97.30} | {96.96} | {+0.34} | {0.43} | ok |"),
+          ("47", "| 47 | {111.24} | {111.41} | {-0.17} | {1.16} | ok |"))),
+    claim(CARD, "| **mean** | | | **{-0.784}** | **{1.239}** | |",
+          summary(UBFC_REGRESSION, "mean_error"), summary(UBFC_REGRESSION, "mean_mae")),
+    claim(CARD, "(window MAE {2.38} and {1.46});",
+          regression("24", "mae"), regression("25", "mae")),
+
+    # Evaluation: the MCD-rPPG subset.
+    claim(CARD, "**MCD-rPPG subset, {6} subjects across {12} recordings**",
+          subjects(mcd_subset), subset("all", "n_recordings")),
+    claim(CARD, "windows               {762}           {786}",
+          subset("all", "primary", "window", "n"), subset("all", "sensitivity", "window", "n")),
+    claim(CARD, "per-window HR MAE     {1.34} bpm      {1.41} bpm",
+          subset("all", "primary", "window", "mae"),
+          subset("all", "sensitivity", "window", "mae")),
+    claim(CARD, "per-window HR RMSE    {3.20} bpm      {3.46} bpm",
+          subset("all", "primary", "window", "rmse"),
+          subset("all", "sensitivity", "window", "rmse")),
+    claim(CARD, "capture-level MAE     {0.25} bpm      {0.25} bpm",
+          subset("all", "primary", "recording", "mae"),
+          subset("all", "sensitivity", "recording", "mae")),
+    claim(CARD, "recordings reporting  {12} / {12}",
+          subset("all", "n_reporting"), subset("all", "n_recordings")),
+    claim(CARD, "the primary window MAE is {1.10} bpm\n(RMSE {3.13}), and on the three inside "
+                "it {1.59} ({3.27}). POS, through the same gates,\nreports {7} of the {12} "
+                "recordings (primary window MAE {8.78}, RMSE {17.73}).",
+          subset("outside_v2_training", "primary", "window", "mae"),
+          subset("outside_v2_training", "primary", "window", "rmse"),
+          subset("inside_v2_training", "primary", "window", "mae"),
+          subset("inside_v2_training", "primary", "window", "rmse"),
+          subset("all", "n_reporting", path=MCD_SUBSET_POS),
+          subset("all", "n_recordings", path=MCD_SUBSET_POS),
+          subset("all", "primary", "window", "mae", path=MCD_SUBSET_POS),
+          subset("all", "primary", "window", "rmse", path=MCD_SUBSET_POS)),
+    claim(CARD, "declare\n{24} fps while their frames were taken at {29.5}-{29.8}",
+          same(*(summary(MCD_SUBSET, "claimed_rate", "rates", i, "claimed_fps")
+                 for i in (0, 2, 3))),
+          derived(min, *(summary(MCD_SUBSET, "claimed_rate", "rates", i, "clock_fps")
+                         for i in (0, 2, 3))),
+          derived(max, *(summary(MCD_SUBSET, "claimed_rate", "rates", i, "clock_fps")
+                         for i in (0, 2, 3)))),
+
+    claim(CARD, "{5.35}-{5.50}-second window or a 3-minute median.",
+          summary(MCD_SUBSET, "settings", "window_seconds", 0),
+          summary(MCD_SUBSET, "settings", "window_seconds", 1)),
+
+    # Evaluation: UBFC-Phys.
+    claim(CARD, "**Held-out UBFC-Phys, {168} recordings.**",
+          total(*(summary(UBFC_PHYS, "reference_accepted", task, "total")
+                  for task in ("T1", "T2", "T3")))),
+    claim(CARD, "whole corpus: {56} subjects",
+          summary(UBFC_PHYS, "reference_accepted", "T1", "total")),
+    claim(CARD, "the video runs at {35.138} fps, which is not decimated, so each\n{160}-frame "
+                "window spans {4.55} s against the {5.33} s the model was trained on.",
+          summary(UBFC_PHYS, "settings", "fps", 0), setting("CLIP_LEN"),
+          summary(UBFC_PHYS, "settings", "window_seconds", 0),
+          summary(UBFC_PHYS, "settings", "training_window_seconds")),
+    claim(CARD, "(T1 {54} of {56}, T2 {33} of {56}, T3 {41} of {56})",
+          *(summary(UBFC_PHYS, "reference_accepted", task, key)
+            for task in ("T1", "T2", "T3") for key in ("accepted", "total"))),
+    claim(CARD, "| Bias | {95%} limits of agreement | Pearson r | Recording MAE |",
+          defined(LEVEL)),
+    *(claim(CARD, row,
+            *(phys(task, "window", key, path=path)
+              for key in ("n", "mae", "rmse", "bias", "loa_low", "loa_high", "r")),
+            phys(task, "recording", "mae", path=path), phys(task, "recording", "n", path=path),
+            phys(task, "n_recordings", path=path))
+      for task, path, row in (
+          ("T1", UBFC_PHYS,
+           "| T1 rest | PhysNet v2 | {3474} | {6.97} | {12.71} | {+4.46} | {-18.86} to {+27.79} | "
+           "{0.66} | {3.93} | {54} / {54} |"),
+          ("T1", UBFC_PHYS_POS,
+           "| T1 rest | POS | {3475} | {6.96} | {12.34} | {+2.79} | {-20.78} to {+26.36} | "
+           "{0.66} | {3.65} | {54} / {54} |"),
+          ("T2", UBFC_PHYS,
+           "| T2 speech | PhysNet v2 | {1312} | {22.26} | {30.98} | {+18.58} | {-30.02} to "
+           "{+67.19} | {0.22} | {12.95} | {27} / {33} |"),
+          ("T2", UBFC_PHYS_POS,
+           "| T2 speech | POS | {1308} | {19.11} | {26.54} | {-1.99} | {-53.89} to {+49.90} | "
+           "{0.06} | {8.22} | {20} / {33} |"),
+          ("T3", UBFC_PHYS,
+           "| T3 arithmetic | PhysNet v2 | {1817} | {15.86} | {24.06} | {+11.25} | {-30.46} to "
+           "{+52.95} | {0.30} | {6.42} | {40} / {41} |"),
+          ("T3", UBFC_PHYS_POS,
+           "| T3 arithmetic | POS | {1819} | {13.99} | {20.35} | {-2.26} | {-41.91} to {+37.40} | "
+           "{0.33} | {4.11} | {34} / {41} |"))),
+    claim(CARD, "raises T1 window MAE to {9.28} bpm for PhysNet and {9.08}\nfor POS.",
+          summary(UBFC_PHYS, "tasks", "T1", "sensitivity", "window", "mae"),
+          summary(UBFC_PHYS_POS, "tasks", "T1", "sensitivity", "window", "mae")),
+    claim(CARD, "error is {2.96} bpm for PhysNet and {3.18} for POS, but in {7.4%} of T1 windows "
+                "({256} of\n{3474}, in {22} recordings)",
+          printed(UBFC_PHYS_REVIEW, r"median per-recording median \|error\|: PhysNet ([\d.]+)"),
+          printed(UBFC_PHYS_REVIEW, r"median per-recording median \|error\|: PhysNet [\d.]+, POS "
+                                    r"([\d.]+)"),
+          printed(UBFC_PHYS_REVIEW, r"shared misses: \d+ \(([\d.]+)\)", scale=100),
+          printed(UBFC_PHYS_REVIEW, r"shared misses: (\d+)"),
+          printed(UBFC_PHYS_REVIEW, r"T1 primary windows scored by both: (\d+)"),
+          printed(UBFC_PHYS_REVIEW, r"shared misses: \d+ \([\d.]+\) in (\d+) recordings")),
+    claim(CARD, "of about {4.6} s between video\n  and reference; for s1, shifting removes most "
+                "of the error (median {16.7} to {2.0} bpm).",
+          *(printed(UBFC_PHYS_REVIEW, r"(?m)^s1_T1 +(?P<lag>-?[\d.]+) +(?P<before>[\d.]+) +"
+                                      r"(?P<shift>-?\d+) +(?P<seconds>-?[\d.]+) +(?P<r>[\d.]+) +"
+                                      r"(?P<after>[\d.]+) *$", group=field)
+            for field in ("seconds", "before", "after"))),
+    claim(CARD, "PhysNet reads the speech task {10.2} bpm above rest on average where the\n"
+                "reference shows {5.0} ({21} subjects reported in all three tasks).",
+          summary(UBFC_PHYS, "paired_task_effect", "T2-T1", "model_mean"),
+          summary(UBFC_PHYS, "paired_task_effect", "T2-T1", "reference_mean"),
+          summary(UBFC_PHYS, "paired_task_effect", "n_subjects")),
+
+    # Evaluation: calibration.
+    claim(CARD, "Validation bias is {+0.40} bpm on DLCN and {+0.45} on MCD-rPPG, and on the\n"
+                "MCD subset above it is near zero across 63-113 bpm (window bias {-0.23} bpm",
+          v2_validation("DLCN", "bias"), v2_validation("MCD", "bias"),
+          subset("all", "primary", "window", "bias")),
+    claim(CARD, "{-0.784} mean signed error\nacross its {8} subjects, {6} of them seen in "
+                "training. That set sits at {90}-{123} bpm",
+          summary(UBFC_REGRESSION, "mean_error"), subjects(ubfc_regression),
+          trained(ubfc_regression, "UBFC-rPPG"),
+          computed(lambda repo: min(regression_references(repo))),
+          computed(lambda repo: max(regression_references(repo)))),
+    claim(CARD, "the largest single error in the set is {-3.15} bpm on\nsubject 11 at {123} bpm",
+          derived(min, *(regression(subject, "error")
+                         for subject in ("11", "13", "24", "25", "34", "35", "42", "47"))),
+          regression("11", "reference_hr")),
+    claim(CARD, "v2's validation bias on UBFC-rPPG, {-3.13} bpm over {7} subjects",
+          v2_validation("UBFC-rPPG", "bias"),
+          counted(SPLIT, {"dataset": "UBFC-rPPG", "split": "val"}, distinct="subject")),
+    claim(CARD, "the window bias is **positive**: {+4.46} bpm for PhysNet. The {256} windows",
+          phys("T1", "window", "bias"),
+          printed(UBFC_PHYS_REVIEW, r"shared misses: (\d+)")),
+    claim(CARD, "read on average {29.6} bpm high and\ncarry about {2} bpm of it. Without them, "
+                "a split made for description only, PhysNet\nstill reads {+2.46} bpm high at "
+                "rest, against {+0.66} for POS.",
+          shared_misses("estimator", "error_in_shared_misses"),
+          derived(lambda bias, without: bias - without, shared_misses("estimator", "bias"),
+                  shared_misses("estimator", "bias_without_shared_misses")),
+          shared_misses("estimator", "bias_without_shared_misses"),
+          shared_misses("cross_check", "bias_without_shared_misses")),
+
+    # Refusal behaviour.
+    claim(CARD, "windows below {0.65} spectral concentration are discarded",
+          setting("MIN_CONFIDENCE")),
+    claim(CARD, "windows beyond {3} MADs from the median are discarded",
+          setting("MAD_OUTLIER_K")),
+    claim(CARD, "fewer than {3} surviving windows is not a reading",
+          setting("MIN_USABLE_WINDOWS")),
+    claim(CARD, "below {0.25} surviving, no value is reported at all",
+          setting("MIN_REPORTABLE_FRACTION")),
+    claim(CARD, "below {20} fps refused outright, below {27} fps flagged,\n"
+                "                         above {33} fps flagged",
+          setting("MIN_FPS_WARN"), setting("MIN_FPS_ACCEPT"), setting("MAX_FPS_ACCEPT")),
+    claim(CARD, "a box clamped by more than {2%} of its side is refused",
+          setting("MAX_BOX_SIDE_LOST", scale=100)),
+    claim(CARD, "the face is looked for in {12} frames spread over the capture:\n"
+                "                         found in {9} or fewer refused, in {10} or {11} "
+                "flagged",
+          setting("N_DETECT_FRAMES"),
+          derived(lambda share, n: math.ceil(share * n) - 1, setting("FACE_SAMPLES_REJECT"),
+                  setting("N_DETECT_FRAMES")),
+          derived(lambda share, n: math.ceil(share * n), setting("FACE_SAMPLES_REJECT"),
+                  setting("N_DETECT_FRAMES")),
+          derived(lambda share, n: math.ceil(share * n) - 1, setting("FACE_SAMPLES_WARN"),
+                  setting("N_DETECT_FRAMES"))),
+    claim(CARD, "more than {5%} outside it flagged", setting("FACE_OUTSIDE_WARN", scale=100)),
+    claim(CARD, "outside {1.20}-{1.90} the capture is flagged off-distribution",
+          setting("TRAIN_ASPECT_RANGE", 0), setting("TRAIN_ASPECT_RANGE", 1)),
+    claim(CARD, "median crop displacement >= {1.7} px per window, or >= {0.9} px",
+          setting("MOTION_REJECT_PX"), setting("MOTION_PERIODIC_PX")),
+    claim(CARD, "the error held down\nto {24} fps, and at 22 and 20 fps",
+          summary(FRAME_RATE, "verdict", "lowest_holding_rate")),
+
+    # Limitations: variability.
+    claim(CARD, "On the {236}\n  > of {300} VitalVideos-WW recordings",
+          summary(VARIABILITY, "funnel", "primary"), summary(VARIABILITY, "n_recordings")),
+    claim(CARD, "SDNN: within {10%} of a contact PPG in {9%} of recordings ({95%} interval "
+                "{6}-{14%}; within {20%}:\n  > {18%}). Against ECG the contact PPG itself lands "
+                "within {10%} in {94%} and the camera in {8%},\n  > so the word \"HRV\" is not "
+                "earned. POS: {2%}; v3 on the {49} of its {60} validation recordings\n  > "
+                "among them: {10%}. Strata not confirmed: all {15} (every Fitzpatrick, site, "
+                "age, ECG-SDNN\n  > and signal-quality group); {0} inconclusive. RMSSD is a "
+                "negative on this rig: {3%} within\n  > {10%}.",
+          summary(VARIABILITY, "settings", "tolerance", scale=100),
+          stage("ppg", "sdnn", "within_10", scale=100), defined(LEVEL),
+          stage("ppg", "sdnn", "within_10_low", scale=100),
+          stage("ppg", "sdnn", "within_10_high", scale=100),
+          summary(VARIABILITY, "settings", "tolerance_reported", scale=100),
+          stage("ppg", "sdnn", "within_20", scale=100),
+          summary(VARIABILITY, "settings", "tolerance", scale=100),
+          summary(VARIABILITY, "camera", "floor", "within_10", scale=100),
+          stage("ecg", "sdnn", "within_10", scale=100),
+          summary(VARIABILITY, "camera", "columns", "pos", "ppg", "sdnn", "within_10", scale=100),
+          summary(VARIABILITY, "camera", "columns", "v3", "n"),
+          counted(VITALVIDEOS_SPLIT, {"split": "val"}),
+          summary(VARIABILITY, "camera", "columns", "v3", "ppg", "sdnn", "within_10", scale=100),
+          computed(lambda repo: len(_json(repo, VARIABILITY)["camera"]["strata_not_confirmed"])),
+          summary(VARIABILITY, "camera", "strata_inconclusive"),
+          stage("ppg", "rmssd", "within_10", scale=100),
+          summary(VARIABILITY, "settings", "tolerance", scale=100)),
+    claim(CARD, "gates bypassed; {12}\n  > stationary recordings), v2's SDNN had a {+2.6%} "
+                "median error with {67%} within {10%} of a\n  > finger oximeter ({58}-{75%} on "
+                "{60} s spans).",
+          stationary("n_recordings"), stationary("whole", "sdnn", "median", scale=100),
+          stationary("whole", "sdnn", "within_10", scale=100), defined(CRITERION),
+          stationary("first 60 s", "sdnn", "within_10", scale=100),
+          stationary("last 60 s", "sdnn", "within_10", scale=100),
+          summary(RICE, "settings", "span_s")),
+    claim(CARD, "cannot read as if {9%}\n  were the failures",
+          stage("ppg", "sdnn", "within_10", scale=100)),
+    claim(CARD, "v2 finds {92%} of the\n  contact PPG's beats within {150} ms but times them to "
+                "a median {15} ms, about twice the {8} ms\n  of Rice's still recordings",
+          stage("timing", "matched", "median", scale=100),
+          summary(VARIABILITY, "settings", "beat_match_s", scale=1000),
+          stage("timing", "timing_ms", "median"), stationary("beats", "timing_ms", "median")),
+    claim(CARD, "small (median ECG SDNN {24} ms); the darkest skin types (Fitzpatrick 5-6) and "
+                "the outdoor\n  site, which are confounded in this set, reach {0%}.",
+          summary(VARIABILITY, "floor", "reference_sdnn_ms", "median"),
+          same(summary(VARIABILITY, "camera", "strata", "ppg", "fitzpatrick_group", "5-6",
+                       "within_10", scale=100),
+               summary(VARIABILITY, "camera", "strata", "ppg", "site_group", "CH*", "within_10",
+                       scale=100))),
+    claim(CARD, "The earlier negative on the {12} MCD\n  subset recordings ({3} of the {6} "
+                "subjects in v2's training split: {90%} of reference beats\n  found, {46.5} ms "
+                "of jitter against an RMSSD of {20}-{27} ms) was a property of that capture,\n"
+                "  not of the model, and {30} fps sampling costs only {3%} of RMSSD",
+          summary(FROM_VIDEO, "methods", "physnet", "recordings"),
+          trained(mcd_subset, "MCD"), subjects(mcd_subset),
+          summary(FROM_VIDEO, "methods", "physnet", "match_rate", scale=100),
+          summary(FROM_VIDEO, "methods", "physnet", "timing_ms"),
+          summary(SAMPLING_CEILING, "ecg", "rmssd_ms", "median"),
+          summary(SAMPLING_CEILING, "reference", "rmssd_ms"), setting("TARGET_FPS"),
+          summary(SAMPLING_CEILING, "beat_times", "sub_sample", "30", "rmssd_error_share",
+                  scale=100)),
+
+    # Limitations: accuracy, vehicles, elevated heart rate.
+    claim(CARD, "standing accuracy ceiling** — {6.84} bpm", best_on(V2, "MCD", "baseline")),
+    claim(CARD, "checkpoint scores\n  {27.79} bpm MAE with {+24.82} bpm bias and Pearson r of "
+                "{0.11}",
+          v2_validation("PhysDrive", "MAE"), v2_validation("PhysDrive", "bias"),
+          v2_validation("PhysDrive", "Pearson_r")),
+    claim(CARD, "references stay below 120 bpm ({13} of {296} above 100), the training corpora",
+          summary(VITALVIDEOS, "reference_hr", "above_100"),
+          summary(VITALVIDEOS, "reference_hr", "n")),
+    claim(CARD, "ECG-Fitness has {18} primary recordings above {120} bpm, but {15} are\n  during "
+                "exercise.",
+          refused("above", "recordings"), refused("above_bpm"),
+          total(*(refused("above", "by_activity", code) for code in ("02", "04", "05", "06")))),
+    claim(CARD, "with the gate it reports none ({14} refused for motion, {4} by the\n  quality "
+                "gates)",
+          refused("above", "refused_by", "motion"),
+          refused("above", "statuses", "insufficient_quality")),
+    claim(CARD, "corpus, the regression set ({90}-{123} bpm) reads low on average ({-0.78} "
+                "bpm)",
+          computed(lambda repo: min(regression_references(repo))),
+          computed(lambda repo: max(regression_references(repo))),
+          summary(UBFC_REGRESSION, "mean_error")),
+
+    # Limitations: the robustness checks.
+    claim(CARD, "*Below {60} bpm*, v2 kept a reading within {10%} of the reference in {63.6%} of "
+                "windows ({478} in\n  {42} recordings), against {85.8%} at {65}-{90} bpm: "
+                "{-22.2} points, {95%} {-35.8} to {-9.5}, inconclusive\n  against the "
+                "{10}-point bar.",
+          summary(LOW_HR, "settings", "classes", "low_below"),
+          summary(LOW_HR, "settings", "tolerance", scale=100),
+          slow("hr_physnet_v2", "classes", "low", "share_good", scale=100),
+          slow("hr_physnet_v2", "classes", "low", "windows"),
+          slow("hr_physnet_v2", "classes", "low", "recordings"),
+          slow("hr_physnet_v2", "classes", "typical", "share_good", scale=100),
+          summary(LOW_HR, "settings", "classes", "typical", 0),
+          summary(LOW_HR, "settings", "classes", "typical", 1),
+          slow("hr_physnet_v2", "low_minus_typical_points", "point"), defined(LEVEL),
+          slow("hr_physnet_v2", "low_minus_typical_points", "lower"),
+          slow("hr_physnet_v2", "low_minus_typical_points", "upper"),
+          derived(abs, summary(LOW_HR, "settings", "bar_points"))),
+    claim(CARD, "kept {7.9} points more good windows at low rates than at\n  typical ones",
+          slow("hr_spectral", "low_minus_typical_points", "point")),
+    claim(CARD, "v2 reads {8.6%} of low windows near\n  twice the rate ({0.3%} at 65-90 bpm)",
+          slow("hr_physnet_v2", "classes", "low", "share_doubled", scale=100),
+          slow("hr_physnet_v2", "classes", "typical", "share_doubled", scale=100)),
+    claim(CARD, "*Re-encoded* from the {12} raw recordings at half size, at the app's recorder "
+                "setting (H.264\n  at {0.651} bits per pixel per frame), {9} of the {10} "
+                "recordings v2 reported uncompressed kept\n  their reading within {0.72} bpm",
+          summary(REENCODE, "settings", "recordings"),
+          summary(REENCODE, "settings", "browser_bits_per_pixel_frame"),
+          derived(lambda base, lost: base - lost, rung("R2", "hr_physnet_v2", "base_reported"),
+                  rung("R2", "hr_physnet_v2", "lost")),
+          rung("R2", "hr_physnet_v2", "base_reported"), rung("R2", "hr_physnet_v2", "max_move")),
+    claim(CARD, "moved no v2 reading by more than\n  {0.43} bpm (POS {0.49})",
+          rung("R1", "hr_physnet_v2", "max_move"), rung("R1", "hr_spectral", "max_move")),
+    claim(CARD, "POS lost {4}-{6} of {10} at every lossy rate",
+          derived(min, *(rung(name, "hr_spectral", "lost") for name in ("R2", "R3", "R4", "R5"))),
+          derived(max, *(rung(name, "hr_spectral", "lost") for name in ("R2", "R3", "R4", "R5"))),
+          same(*(rung(name, "hr_spectral", "base_reported")
+                 for name in ("R2", "R3", "R4", "R5")))),
+    claim(CARD, "v2's error held down to {24} fps\n  (mean change {+0.02} bpm, {95%} {-0.05} to "
+                "{+0.11}; {276} recordings reported, as at {30} fps), below\n  the {27} fps "
+                "flag.",
+          summary(FRAME_RATE, "verdict", "lowest_holding_rate"),
+          thinned("hr_physnet_v2", 24, "against_30", "point"), defined(LEVEL),
+          thinned("hr_physnet_v2", 24, "against_30", "lower"),
+          thinned("hr_physnet_v2", 24, "against_30", "upper"),
+          same(thinned("hr_physnet_v2", 24, "reported"), thinned("hr_physnet_v2", 30, "reported")),
+          thinned("hr_physnet_v2", 30, "rate"), setting("MIN_FPS_ACCEPT")),
+    claim(CARD, "({19} fewer at {24} fps)",
+          thinned("hr_spectral", 24, "against_30", "fewer"), thinned("hr_spectral", 24, "rate")),
+
+    # Limitations: skin tone, agreement, exercise, conditions.
+    claim(CARD, "(VitalVideos-WW, {300}\n  recordings, zero-shot)",
+          summary(VITALVIDEOS, "n_recordings")),
+    claim(CARD, "recordings reported at Fitzpatrick 1-6 were "
+                "{100}/{100}/{100}/{100}/{96}/{61%}\n  (POS",
+          *(reporting("by_fitzpatrick", str(k), "reported_share", scale=100) for k in range(1, 7))),
+    claim(CARD, "(POS {100}/{100}/{100}/{97}/{77}/{28%}), the mean error",
+          *(reporting("by_fitzpatrick", str(k), "reported_share", scale=100,
+                      path=VITALVIDEOS_REPORTING_POS) for k in range(1, 7))),
+    claim(CARD, "the mean error of reported values was {0.3}-{0.6} bpm at\n  types 1-5 and "
+                "{2.1} bpm at type 6",
+          derived(min, *(reporting("by_fitzpatrick", str(k), "mean_abs_error")
+                         for k in range(1, 6))),
+          derived(max, *(reporting("by_fitzpatrick", str(k), "mean_abs_error")
+                         for k in range(1, 6))),
+          reporting("by_fitzpatrick", "6", "mean_abs_error")),
+    claim(CARD, "window MAE at\n  type 6 is {10.45} bpm against {0.47}-{1.02} at types 1-4",
+          skin(6), derived(min, *(skin(k) for k in (1, 2, 3, 4))),
+          derived(max, *(skin(k) for k in (1, 2, 3, 4)))),
+    claim(CARD, "where {79%} of recordings were reported against {98}-{99%} indoors",
+          reporting("by_site", "CH*", "reported_share", scale=100),
+          derived(min, *(reporting("by_site", site, "reported_share", scale=100)
+                         for site in ("CRC/SCH/BET", "MOL/RING"))),
+          derived(max, *(reporting("by_site", site, "reported_share", scale=100)
+                         for site in ("CRC/SCH/BET", "MOL/RING")))),
+    claim(CARD, "In {7.4%} of UBFC-Phys T1 windows they\n  agree within 5 bpm",
+          printed(UBFC_PHYS_REVIEW, r"shared misses: \d+ \(([\d.]+)\)", scale=100)),
+    claim(CARD, "it refuses {27} of {28} bike and elliptical recordings, {12} of\n  {19} rowing "
+                "and {1} of {33} speaking",
+          *(refused("by_activity_group", group, *keys)
+            for group in ("05/06", "02/04", "01/03")
+            for keys in (("refused_by", "motion"), ("recordings",)))),
+    claim(CARD, "wrong readings\n  fall from 14 to {4} and wrong `ok` readings from 6 to {1}",
+          wrong_readings("n_off_by_more_than_10"),
+          wrong_readings("n_ok_status_off_by_more_than_10")),
+    claim(CARD, "window MAE is {6.97}\n  bpm at rest and {22.26} bpm during the speech task, "
+                "with Pearson r of {0.66} and {0.22}",
+          phys("T1", "window", "mae"), phys("T2", "window", "mae"), phys("T1", "window", "r"),
+          phys("T2", "window", "r")),
+]
+
+CARD_3 = [
+    # Intended use and input contract.
+    claim(CARD, "one breathing rate over the capture's first {60} s, read between {6} and "
+                "{42} breaths/min",
+          torso("READ_SECONDS"), respiration("RESP_LOW_HZ", scale=60),
+          respiration("RESP_HIGH_HZ", scale=60)),
+    claim(CARD, "to a shorter side of\n                  {120} px, aspect kept",
+          torso("SHORT_SIDE_PX")),
+    claim(CARD, "blocks of round(fps / {10}) consecutive frames averaged ({3} at {30} fps);\n"
+                "                  at least {2} frames per block and {8}-{13} fps after "
+                "averaging; the first\n                  {60} s read, nothing under {55} s",
+          torso("BLOCK_RATE_HZ"),
+          derived(lambda fps, rate: round(fps / rate), setting("TARGET_FPS"),
+                  torso("BLOCK_RATE_HZ")),
+          setting("TARGET_FPS"), torso("MIN_BLOCK"), torso("REDUCED_FS_RANGE", 0),
+          torso("REDUCED_FS_RANGE", 1), torso("READ_SECONDS"), torso("MIN_SECONDS")),
+    claim(CARD, "region            at least {8%} of the reduced height below the box",
+          torso("MIN_TORSO_SHARE", scale=100)),
+    claim(CARD, "development read was {8.3%})", smallest_torso()),
+    claim(CARD, "band-passed to {0.08}-{1.0} Hz;\n                  the first {5} principal "
+                "components, each read for a spectral peak\n                  within {6}-{42} "
+                "breaths/min",
+          respiration("BREATH_BAND_HZ", 0), respiration("BREATH_BAND_HZ", 1),
+          respiration("N_COMPONENTS"), respiration("RESP_LOW_HZ", scale=60),
+          respiration("RESP_HIGH_HZ", scale=60)),
+
+    # Development and evaluation.
+    claim(CARD, "(VitalVideos-WW's training split, {208} recordings with a\nconfirmed waist "
+                "belt)",
+          developed("A", "scored")),
+    claim(CARD, "readout A put {197} of {208} within {2} breaths/min\n({94.7%}), against {71} "
+                "for the constant.",
+          developed("A", "within_2"), developed("A", "scored"), defined(CRITERION),
+          developed("A", "share", scale=100), summary(BREATHING_DEV, "baseline_within_2")),
+    claim(CARD, "A was ahead on mean absolute error ({0.61} against {0.73} breaths/min)",
+          developed("A", "mean_abs_error"), developed("B", "mean_abs_error")),
+    claim(CARD, "On the {56} of {60}\n> held-out VitalVideos-WW recordings whose waist belt",
+          summary(BREATHING, "held_out", "scored"), summary(BREATHING, "held_out", "recordings")),
+    claim(CARD, "> advance: {54} of the {56} recordings it reads ({96.4%}, {95%} interval "
+                "{87.9}-{99.0%}; within {1}\n> breath/min {91.1%}), coverage {100.0%}, "
+                "against {39.3%} for a constant at the training median",
+          readout_a("within_2"), readout_a("scored"), readout_a("share", scale=100),
+          defined(LEVEL), readout_a("wilson_95", 0, scale=100),
+          readout_a("wilson_95", 1, scale=100), defined("a second agreement criterion"),
+          derived(lambda hits, n: 100 * hits / n, readout_a("within_1"), readout_a("scored")),
+          readout_a("coverage", scale=100), constant_share()),
+    claim(CARD, "(H.264 at {0.65} bits per pixel per\n> frame, {11} recordings)",
+          summary(REENCODE, "settings", "browser_bits_per_pixel_frame"),
+          summary(BREATHING, "ladder", "rungs", "R2", "recordings")),
+    claim(CARD, "Developed on {208} training recordings\n> ({94.7%} within {2} breaths/min)",
+          developed("A", "scored"), developed("A", "share", scale=100), defined(CRITERION)),
+    claim(CARD, "Mean absolute error {0.53} breaths/min, bias {-0.33}, {95%} limits of "
+                "agreement {-4.98} to {+4.32}.",
+          readout_a("mean_abs_error"), readout_a("bias"), defined(LEVEL),
+          readout_a("limits_of_agreement", 0), readout_a("limits_of_agreement", 1)),
+    claim(CARD, "recorder setting ({24} readings, largest difference",
+          printed(PACED, r"code parity: (\d+) readings")),
+    claim(CARD, "all {12} were read at both, within\n  {0.01} breaths/min of readout A on the "
+                "stored frames ({20} `ok`, {4} indicative).",
+          printed(PACED, r"read at R0 (\d+) of"),
+          printed(PACED, r"largest ([\d.]+) breaths/min -> PASSES"),
+          printed(PACED, r"statuses: ok (\d+)"),
+          printed(PACED, r"statuses: ok \d+, indicative (\d+)")),
+    claim(CARD, "All {20} landscape webcam videos on disk (UBFC-rPPG {8}, MCD-rPPG {12}) leave "
+                "more\n  than the {8%} floor below the padded face box (median shares {0.26} "
+                "and {0.28}); UBFC-Phys's\n  square 1024x1024 framing clears in {21} of {26}.",
+          total(printed(PACED, r"webcam: UBFC-rPPG +(\d+) videos"),
+                printed(PACED, r"webcam: MCD-rPPG +(\d+) videos")),
+          printed(PACED, r"webcam: UBFC-rPPG +(\d+) videos"),
+          printed(PACED, r"webcam: MCD-rPPG +(\d+) videos"),
+          torso("MIN_TORSO_SHARE", scale=100),
+          printed(PACED, r"webcam: UBFC-rPPG .*?share below the box median ([\d.]+)"),
+          printed(PACED, r"webcam: MCD-rPPG .*?share below the box median ([\d.]+)"),
+          printed(PACED, r"UBFC-Phys +\d+ videos.*?clear 8%: (\d+) of"),
+          printed(PACED, r"UBFC-Phys +(\d+) videos")),
+    claim(CARD, "the smallest third of torso regions ({11}-{36} rows of\n  {132}) put {73} of "
+                "{74} readings within {2} breaths/min and holds {1} of the {11} misses",
+          printed(PACED, r"lowest +\d+ recordings \((\d+)-\d+ rows\)"),
+          printed(PACED, r"lowest +\d+ recordings \(\d+-(\d+) rows\)"),
+          printed(PACED, r"torso regions \d+-\d+ rows of (\d+)"),
+          printed(PACED, r"lowest .*?within 2 breaths/min (\d+) of \d+ read"),
+          printed(PACED, r"lowest .*?within 2 breaths/min \d+ of (\d+) read"),
+          defined(CRITERION),
+          printed(PACED, r"the rule: (\d+) of \d+ misses in the lowest third"),
+          printed(PACED, r"the rule: \d+ of (\d+) misses in the lowest third")),
+    claim(CARD, "readout A read {8.19}, {11.87}, {15.63}, {19.71} and {23.02}, all `ok`, at most "
+                "{0.98}\noff, which meets a rule fixed before any capture (at least {4} of {5} "
+                "within {2} breaths/min).",
+          paced(8), paced(12), paced(16), paced(20), paced(24),
+          derived(max, *(off_pace(pace) for pace in (8, 12, 16, 20, 24))),
+          printed(PACED, r"meets the rule \(at least (\d+)\)"),
+          printed(PACED, r"of the pace in \d+ of (\d+) captures"), defined(CRITERION)),
+
+    # Refusal behaviour.
+    claim(CARD, "the face missed in one or two of {12} samples", setting("N_DETECT_FRAMES")),
+    claim(CARD, "too short         a capture under {55} s is not read",
+          torso("MIN_SECONDS")),
+    claim(CARD, "fewer than {2} frames per block, or an averaged rate outside {8}-{13} fps",
+          torso("MIN_BLOCK"), torso("REDUCED_FS_RANGE", 0), torso("REDUCED_FS_RANGE", 1)),
+    claim(CARD, "too little chest  less than {8%} of the reduced height below the face box",
+          torso("MIN_TORSO_SHARE", scale=100)),
+    claim(CARD, "no rhythm         no peak between {6} and {42} breaths/min",
+          respiration("RESP_LOW_HZ", scale=60), respiration("RESP_HIGH_HZ", scale=60)),
+    claim(CARD, "weak rhythm       a concentration below {0.561} is shown",
+          torso("INDICATIVE_SHARE")),
+    claim(CARD, "The {0.561} cut is the development split's lowest fifth of readout A's "
+                "concentration; {10} of\nits {11} misses lay below it. Both held-out misses "
+                "did too (there {8} of {10} readings were\nright, against {46} of {46} above "
+                "it)",
+          same(torso("INDICATIVE_SHARE"),
+               summary(BREATHING, "held_out", "concentration", "cuts", 0)),
+          derived(lambda right, read: read - right,
+                  printed(BREATHING_SCREEN, r"  A: (\d+)/\d+ \(share 0\.26\+\)"),
+                  printed(BREATHING_SCREEN, r"  A: \d+/(\d+) \(share 0\.26\+\)")),
+          derived(lambda n, hits: n - hits, developed("A", "scored"),
+                  developed("A", "within_2")),
+          band(0, "right"), band(0, "read"),
+          total(*(band(i, "right") for i in range(1, 5))),
+          total(*(band(i, "read") for i in range(1, 5)))),
+
+    # Limitations.
+    claim(CARD, "belt was confirmed for {17} of {18} participants aged 40 or under against "
+                "{9} of {12} over\n  60), only {7} of the {56} breathe at {8} or fewer or "
+                "{25} or more breaths/min",
+          summary(BREATHING, "held_out", "strata", "a", "age", "<=40", "n"),
+          summary(VITALVIDEOS_HELD_OUT, "strata", "age_band", "<=40", "n_recordings"),
+          summary(BREATHING, "held_out", "strata", "a", "age", ">60", "n"),
+          summary(VITALVIDEOS_HELD_OUT, "strata", "age_band", ">60", "n_recordings"),
+          total(summary(BREATHING, "held_out", "strata", "a", "belt rate", "<=8", "n"),
+                summary(BREATHING, "held_out", "strata", "a", "belt rate", ">=25", "n")),
+          summary(BREATHING, "held_out", "scored"),
+          defined("a stratum's bound"), defined("a stratum's bound")),
+    claim(CARD, "median {4.5} of 240 rows below the face box, and only {6} of {12} could be "
+                "read",
+          summary(BREATHING, "iphone", "rows", "median"), summary(BREATHING, "iphone", "read"),
+          summary(BREATHING, "iphone", "recordings")),
+    claim(CARD, "in development they were right together in {188} of {208}.",
+          printed(BREATHING_SCREEN,
+                  r"A against B, both read in \d+: within 2 of each other \d+ \| both right (\d+)"),
+          printed(BREATHING_SCREEN, r"A against B, both read in (\d+):")),
+    claim(CARD, "The {8%} floor sits near the smallest\n  torso region development read "
+                "({8.3%})",
+          torso("MIN_TORSO_SHARE", scale=100), smallest_torso()),
+    claim(CARD, "the {8}-{13} fps band around the {10} fps it read, and\n  the {55} s minimum "
+                "just under the {60} s it read",
+          torso("REDUCED_FS_RANGE", 0), torso("REDUCED_FS_RANGE", 1), respiration("FULL_FS"),
+          torso("MIN_SECONDS"), torso("READ_SECONDS")),
+]
+
+CLAIMS = README_CLAIMS + CARD_2 + CARD_3
+
 LICENCE = "a licence's version, not a figure"
 
 EXEMPT = [
@@ -605,4 +1395,9 @@ EXEMPT = [
     exempt(README, "a correct slope at 38% worse MAE",
            "a Phase-2 figure from Card 1's calibration table, which these checks do not read "
            "yet"),
+    exempt(CARD, "arXiv:1709.00962", "an arXiv identifier, not a figure"),
+    exempt(CARD, "weights licence: CC BY-NC-SA 4.0", LICENCE),
+    exempt(CARD, "published separately under **CC BY-NC-SA 4.0**", LICENCE),
+    exempt(CARD, "HR MAE of 2.82 (RhythmFormer), 3.80 (POS) and 4.08 (PhysFormer)",
+           "figures the MCD-rPPG paper reports (Egorov et al., ACMMM 2025), quoted for context"),
 ]

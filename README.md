@@ -170,8 +170,8 @@ the shared three corpora, taking each model's strongest run:
 | RhythmMamba v2 | 7.50 | 6.56 | 8.30 | 3.12 | — |
 
 The UBFC-rPPG column rests on 7 validation subjects and barely depends on the model: two
-pairs of models score identically (3.12 and 4.68), and v2 scored 3.134 at every epoch its
-notebook printed from 16 to 30. It cannot rank them; DLCN and MCD-rPPG do.
+pairs of models score identically (3.12 and 4.68), and from epoch 8 on v2's own figure was
+always 3.118, 3.134 or 4.685. It cannot rank them; DLCN and MCD-rPPG do.
 
 TYrPPG and EfficientPhys were dropped at the screen stage - 10.77 and 12.71 shared MAE,
 and TYrPPG at roughly 26 minutes per epoch - and were not retrained.

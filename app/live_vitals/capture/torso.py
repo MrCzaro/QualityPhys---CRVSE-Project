@@ -47,7 +47,7 @@ MIN_BLOCK = 2  # frames averaged per block, at least
 REDUCED_FS_RANGE = (8.0, 13.0)  # the averaged rate a reading accepts
 READ_SECONDS = 60.0  # one reading over the first minute, as developed
 MIN_SECONDS = 55.0  # a shorter capture is not read
-MIN_TORSO_SHARE = 0.08  # of the reduced height below the box; development's least was 0.076
+MIN_TORSO_SHARE = 0.08  # of the reduced height below the box; development's least was 0.083
 # VV-240's lowest quintile of readout A's peak concentration, from NB_P3_40's freeze record:
 # below it lay 10 of the development's 11 misses, and both of the held-out split's.
 INDICATIVE_SHARE = 0.5611949695893644

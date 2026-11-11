@@ -96,10 +96,10 @@ def value(source):
             node = node[key]
         result = float(node)
     elif kind == "printed":
-        name, pattern = args
-        found = re.findall(pattern, notebook_text(name))
+        name, pattern, group = args
+        found = [match.group(group) for match in re.finditer(pattern, notebook_text(name))]
         assert len(found) == 1, f"{name}: {pattern!r} matches {len(found)} times"
-        result = float(found[0] if isinstance(found[0], str) else found[0][0])
+        result = float(found[0])
     elif kind == "constant":
         module, name, *keys = args
         node = getattr(importlib.import_module(module), name)

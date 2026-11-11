@@ -476,8 +476,8 @@ run, as distinct from the rejected variant below.
 The two columns come from different validation splits: v1's is the screen's (148
 subjects, 425 recordings), v2's is NB_P3_18's (157 subjects, 475 recordings with
 PhysDrive's), and 66 subjects are in both, so each change mixes the loss with the split.
-The UBFC-rPPG row barely depends on the model: NB_P3_18 printed 3.134 at every epoch
-from 16 to 30.
+The UBFC-rPPG row barely depends on the model: from epoch 8 on, NB_P3_18 printed only
+3.118, 3.134 or 4.685 for it.
 
 The SNR loss is what moved MCD-rPPG, the corpus that had been the ceiling for every
 architecture screened: 10.69 down to 6.84 bpm. The same substitution on PhysFormer
@@ -562,7 +562,7 @@ exposed; a browser capture's timestamps are written as the frames arrive.
 For context, the MCD-rPPG paper (Egorov et al., ACMMM 2025) reports frontal-camera
 HR MAE of 2.82 (RhythmFormer), 3.80 (POS) and 4.08 (PhysFormer). **These are not
 directly comparable**: their metric is MAE per 10-second segment, ours is either a
-5.36-second window or a 3-minute median. The comparison is indicative only; a
+5.35-5.50-second window or a 3-minute median. The comparison is indicative only; a
 like-for-like run under their protocol has not been done.
 
 **Held-out UBFC-Phys, 168 recordings.** `check_ubfc_phys.py`, run 2026-09-15 on the
@@ -617,18 +617,12 @@ reference by more than 20. A review of those windows
 Within subject, PhysNet reads the speech task 10.2 bpm above rest on average where the
 reference shows 5.0 (21 subjects reported in all three tasks).
 
-**Independent device check, 2026-09-01.** One resting capture on a laptop webcam
-against a pulse oximeter reading 60 bpm: model 61.2, CHROM 61.2, POS 60.9, GREEN
-60.6, with 21 of 21 windows kept. All four sit inside the oximeter's own display
-tolerance. This is one subject, one session, one lighting condition, and is not
-validation.
-
 **Calibration.** The shrinkage-toward-the-corpus-mean failure documented in Card 1 is
 **absent** here. Validation bias is +0.40 bpm on DLCN and +0.45 on MCD-rPPG, and on the
 MCD subset above it is near zero across 63-113 bpm (window bias -0.23 bpm, primary set).
 
 The one consistent negative is UBFC-rPPG's regression set: -0.784 mean signed error
-across its 8 subjects, 6 of them seen in training. That corpus sits at 90-123 bpm, the
+across its 8 subjects, 6 of them seen in training. That set sits at 90-123 bpm, the
 top of this app's stated range, and the largest single error in the set is -3.15 bpm on
 subject 11 at 123 bpm — the fastest, and a training subject. High rates are under-read.
 v2's validation bias on UBFC-rPPG, -3.13 bpm over 7 subjects, is no evidence either way:
@@ -732,7 +726,7 @@ baselines and phone captures.
   during exercise. Before the motion gate PhysNet reported 3 of them and 2 were more
   than 10 bpm off; with the gate it reports none (14 refused for motion, 4 by the
   quality gates). What evidence exists points one way: on UBFC-rPPG, the fastest resting
-  corpus at 90-123 bpm, the regression set reads low on average (-0.78 bpm), and its
+  corpus, the regression set (90-123 bpm) reads low on average (-0.78 bpm), and its
   largest error is on its fastest subject.
 - **Slow pulses, browser-grade compression and lower frame rates were each tested once**,
   under a rule fixed before the run (NB_P3_38; VitalVideos-WW; PhysNet v2 weights SHA-256
@@ -747,8 +741,8 @@ baselines and phone captures.
 
   *Re-encoded* from the 12 raw recordings at half size, at the app's recorder setting (H.264
   at 0.651 bits per pixel per frame), 9 of the 10 recordings v2 reported uncompressed kept
-  their reading within 0.72 bpm, and one that was marginal uncompressed (52% of its windows
-  usable) lost it: inconclusive. Chroma subsampling alone moved no v2 reading by more than
+  their reading within 0.72 bpm, and one that was marginal uncompressed lost it:
+  inconclusive. Chroma subsampling alone moved no v2 reading by more than
   0.43 bpm (POS 0.49); a quarter of the rate, or VP8 at the same rate, cost two readings
   each; POS lost 4-6 of 10 at every lossy rate. The encoder imitates a browser's and is not
   one, so the figures above remain figures on lossless lab video.
@@ -789,8 +783,7 @@ baselines and phone captures.
   (each over its own reference-accepted recordings).
 - **The face box is frozen for the capture**, matching training. A subject who moves
   substantially leaves their own crop.
-- **Single-operator testing is not validation.** The device check above is one
-  person in one session.
+- **Single-operator testing is not validation.**
 
 ### Safety Statement
 
@@ -881,7 +874,7 @@ time              blocks of round(fps / 10) consecutive frames averaged (3 at 30
                   at least 2 frames per block and 8-13 fps after averaging; the first
                   60 s read, nothing under 55 s
 region            at least 8% of the reduced height below the box (the least
-                  development read was 7.6%)
+                  development read was 8.3%)
 reading           each pixel's grey series detrended and band-passed to 0.08-1.0 Hz;
                   the first 5 principal components, each read for a spectral peak
                   within 6-42 breaths/min (a peak on either edge is refused as drift or
@@ -941,7 +934,7 @@ breaths/min.
 page, laptop webcam in landscape, breathing paced to a metronome at 8, 12, 16, 20 and 24
 breaths/min: readout A read 8.19, 11.87, 15.63, 19.71 and 23.02, all `ok`, at most 0.98
 off, which meets a rule fixed before any capture (at least 4 of 5 within 2 breaths/min).
-Readout B lay within 0.1 of A in each. One person, one room and paced breathing by someone
+One person, one room and paced breathing by someone
 who knew the pace: this checks the live path - the browser's capture and encoder, the
 upload, the stream and the page - and is not validation.
 
@@ -1010,7 +1003,7 @@ is coloured by status, as heart rate's is, never by the value.
 - **Agreement between A and B is not corroboration.** Both read the same torso pixels and
   can fail together; in development they were right together in 188 of 208.
 - **The edges of the stream's rules are untested.** The 8% floor sits near the smallest
-  torso region development read (7.6%), the 8-13 fps band around the 10 fps it read, and
+  torso region development read (8.3%), the 8-13 fps band around the 10 fps it read, and
   the 55 s minimum just under the 60 s it read; nothing below or outside them was read.
 - **Single-operator testing is not validation.**
 
