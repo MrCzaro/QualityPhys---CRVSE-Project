@@ -71,7 +71,7 @@ Data/phase3_eval/*
 Data/rr_eval/*
 !Data/rr_eval/summary_*.json
 Data/mcd_subset_eval/*
-!Data/mcd_subset_eval/summary_*.jsony
+!Data/mcd_subset_eval/summary_*.json
 Data/mcd_hrv_eval/*
 !Data/mcd_hrv_eval/summary_from_video.json
 !Data/mcd_hrv_eval/summary_sampling_ceiling.json

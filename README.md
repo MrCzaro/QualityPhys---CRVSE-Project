@@ -23,7 +23,6 @@ so those two rows check the pipeline rather than held-out accuracy (see the mode
 | UBFC-rPPG regression set, 8 subjects (6 in training) | 1.24 bpm mean window MAE, −0.78 signed |
 | MCD-rPPG subset, 6 subjects / 12 recordings (3 in training) | 1.34 bpm window MAE, 3.20 RMSE, 12/12 reporting |
 | Cross-subject validation during training | **5.22 bpm** shared MAE (DLCN 3.08, MCD 6.84, UBFC 3.13) |
-| Pulse oximeter, one resting capture (device testing, not validation) | oximeter 60 → model 61.2, classical 60.6–61.2 |
 | Beat timing and pulse-rate variability, Rice iPPG: 12 still subjects, one lab camera, the app's gates bypassed (exploratory; Rice's rig only) | beats timed to **8 ms**; SDNN within 10% of a finger oximeter in **8 of 12**, RMSSD in 5 of 12 |
 | Pulse-rate variability, VitalVideos-WW: 236 recordings the app's gates accept, a rule fixed before the run (NB_P3_37) | beats timed to **15 ms**; 60 s SDNN within 10% of a contact PPG in **9%** (95% 6–14%) - **not confirmed**; RMSSD 3% |
 | Respiratory rate from the motion of the torso, seated adults at rest, VitalVideos-WW: 56 held-out recordings with a confirmed waist belt, lossless lab video, a rule fixed before the run (NB_P3_40) | **54 of 56** within 2 breaths/min of the belt (95% 88–99%), against 39% for a constant - **confirmed**; an encode at the app's recorder setting moved no reading |
@@ -102,9 +101,9 @@ The neural model is primary. `hr_spectral` runs beside it - POS, CHROM and GREEN
 linear projections with no learned parameters - as a cross-check that fails on different
 things. Where they agree, that is corroboration rather than a model confirming itself.
 
-Blending them was tested and rejected. POS and CHROM per-window errors correlate at
-r = +0.945 on UBFC, so averaging them buys ~1.4% and measures nothing; averaging the
-model with a classical estimate costs a factor of six on MCD. The value is in the
+Blending them was tested and rejected. POS and CHROM per-window errors correlate
+almost perfectly on UBFC, so averaging them buys almost nothing; averaging the
+model with a classical estimate made MCD far worse. The value is in the
 disagreement, which the diagnostics panel surfaces.
 
 ### Respiratory rate, behind a switch
@@ -162,10 +161,10 @@ Seven architectures were trained on one fixed pipeline - five in the original sc
 with RhythmFormer and PhaseNet added afterwards. Best cross-subject validation MAE on
 the shared three corpora, taking each model's strongest run:
 
-| Model | Shared MAE | DLCN | MCD | UBFC-rPPG | Checkpoint |
+| Model | Shared MAE | DLCN | MCD | UBFC-rPPG | Parameters |
 |---|---:|---:|---:|---:|---:|
-| RhythmFormer | **4.26** | 2.14 | 5.77 | 4.68 | 13.5 MB |
-| **PhysNet v2** | **5.22** | 3.08 | 6.84 | 3.13 | **3.1 MB** |
+| RhythmFormer | **4.26** | 2.14 | 5.77 | 4.68 | 3.33 M |
+| **PhysNet v2** | **5.22** | 3.08 | 6.84 | 3.13 | **0.77 M** |
 | PhysFormer v2 | 5.63 | 2.88 | 7.70 | 3.12 | — |
 | PhaseNet (SNR) | 6.15 | 2.88 | 8.56 | 4.68 | — |
 | RhythmMamba v2 | 7.50 | 6.56 | 8.30 | 3.12 | — |
@@ -177,7 +176,7 @@ notebook printed from 16 to 30. It cannot rank them; DLCN and MCD-rPPG do.
 TYrPPG and EfficientPhys were dropped at the screen stage - 10.77 and 12.71 shared MAE,
 and TYrPPG at roughly 26 minutes per epoch - and were not retrained.
 
-RhythmFormer is the most accurate and is **not** used: it is 4.3× the checkpoint size
+RhythmFormer is the most accurate and is **not** used: it has 4.3× the parameters
 and its inference cost does not fit a capture-then-analyse loop on a laptop or phone.
 PhysNet gives up 0.96 bpm for that. Size and latency are selection criteria here, not
 only accuracy.
@@ -225,8 +224,8 @@ finger oximeter's in 8 of 12 stationary recordings; that stands as a finding abo
 rig only. The earlier negative on the MCD-rPPG subset (90% of beats found, 46.5 ms of
 jitter against 20–27 ms of RMSSD) was a property of that capture, not of the model, and the
 frame rate is not the limit either: resampling a contact PPG to 30 Hz costs 3% of RMSSD when
-beat positions are refined sub-sample. Averaging overlapping model windows recovers 4%,
-because their errors correlate at r ≈ 0.83. A timing-aware training objective is untried.
+beat positions are refined sub-sample. Averaging overlapping model windows barely helps,
+because their errors are strongly correlated. A timing-aware training objective is untried.
 
 **Respiratory rate, outside the lab.** The breathing reading behind `--rr` was confirmed
 on lab video only. Read from the motion of the torso below the face, it put 54 of 56
@@ -261,7 +260,7 @@ references stay below 120 bpm (13 of 296 above 100), and the training corpora ho
 23 recordings above 120. ECG-Fitness has 18 recordings above 120 bpm in its primary set,
 but 15 are during exercise, and the app now reports none of them: the motion gate
 refuses 14 and the quality gates the other 4. What evidence exists is unfavourable:
-on UBFC-rPPG, the fastest resting corpus at 90-123 bpm, the regression set reads low on
+on UBFC-rPPG, the fastest resting corpus, the regression set (90-123 bpm) reads low on
 average (−0.78 bpm), and its largest error is on its fastest subject.
 
 **Slow pulses, browser compression and lower frame rates.** Each was tested once, under a
@@ -342,13 +341,15 @@ the model. `check_rr` reruns the respiratory-rate readout on VitalVideos-WW's tr
 and exits 1 unless it reproduces NB_P3_39's 240 readings exactly; its held-out stage
 (`--stage confirm`) was NB_P3_40's one run and refuses to run again.
 
-`pytest` runs 343 tests on synthetic data only: the heart-rate readout and its gating,
+`pytest` needs no dataset. It runs on synthetic data: the heart-rate readout and its gating,
 the capture gates, video decoding (AVI, MP4 and browser-style WebM), the web endpoints,
 the HRV harness, the MCD-subset evaluation, the three robustness checks' rules, the
 respiratory-rate readout and its checks, the breathing stream and its refusals, the
 command line, and the capture page itself in headless Chromium, with the breathing tile
-and without. Those ten page tests carry the `browser` mark and need Playwright's
-Chromium (`python -m playwright install chromium`); `-m "not browser"` leaves them out.
+and without. It also holds every figure in this README to the committed result it comes
+from (`app/live_vitals/tests/claims.py`). The ten page tests carry the `browser` mark and
+need Playwright's Chromium (`python -m playwright install chromium`); `-m "not browser"`
+leaves them out.
 
 
 ## Repository Map
