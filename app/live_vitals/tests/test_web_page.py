@@ -184,6 +184,10 @@ def test_a_capture_is_read_and_the_next_one_starts_clean(page):
     during = p.snap()
     assert during["hero"] == DASH and during["hero_note"] == "Waiting for this capture."
     assert during["start_disabled"] and during["model_chip"] == "capturing"
+    # Once the recording stops, the chips say what is happening until the reading arrives.
+    p.page.wait_for_function("document.getElementById('model-status').textContent "
+                             "=== 'analysing'", timeout=60000)
+    assert p.snap()["hero_note"] == "Analysing this capture."
     after = p.finish()
     assert after["state"].startswith("Reading complete")
     assert float(after["hero"]) == pytest.approx(72.0, abs=2.0)
@@ -263,6 +267,59 @@ def test_a_refused_capture_says_why(page):
     assert "hold still" in refused["state"]
     assert refused["hero"] == DASH and refused["spec_chip"] == "not run"
     assert refused["conf"] == DASH
+    assert refused["model_chip"] == "capture refused"
+    assert refused["hero_note"] == "the capture was refused before analysis"
+
+
+def answer(payload):
+    """A route handler returning the given analysis payload."""
+    body = json.dumps(payload)
+    return lambda route: route.fulfill(status=200, content_type="application/json", body=body)
+
+
+NO_FACE = {"ok": True, "model": "hr_spectral", "quality": None, "status": "no_face",
+           "value": None}
+
+
+def test_a_capture_with_no_face_reads_as_a_refusal(page):
+    p = page("still")
+    p.seconds(SHORT_SECONDS)
+    p.page.route("**/api/analyze", answer(NO_FACE))
+    p.begin()
+    shown = p.finish()
+    assert shown["state"] == ("No reading: no face was found in the capture. "
+                              "Open Diagnostics for the details.")
+    assert shown["model_chip"] == "no face found" and shown["hero"] == DASH
+    assert shown["hero_note"] == "no face was found in the capture"
+
+
+LAYOUT = """() => {
+  const height = id => document.getElementById(id).getBoundingClientRect().height;
+  const fits = () => document.documentElement.scrollWidth <= window.innerWidth;
+  const shown = {framing: height('framing-chip'), chest: height('chest-chip'),
+                 menu: document.getElementById('model').getBoundingClientRect().width,
+                 fits: fits()};
+  // A framing note can be a whole sentence: it wraps in its chip, never widens the page.
+  setChip(document.getElementById('framing-chip'), 'WARN \u2014 a second face is in view; '
+          + 'only one person should face the camera', 'WARN');
+  shown.long_note_fits = fits();
+  return shown;
+}"""
+
+
+def test_the_controls_fit_a_phone_screen(browsers, base_url, monkeypatch):
+    from app.live_vitals.web import app as web
+    monkeypatch.setattr(web, "RR_ENABLED", True)
+    context = browsers("still").new_context(viewport={"width": 390, "height": 844})
+    try:
+        page = context.new_page()
+        page.goto(base_url)
+        shown = page.evaluate(LAYOUT)
+    finally:
+        context.close()
+    assert shown["framing"] < 30 and shown["chest"] < 30  # one line each
+    assert shown["menu"] > 300 and shown["fits"]  # the menu has a line of its own
+    assert shown["long_note_fits"]
 
 
 # -------------------------------------------------------------- breathing --
@@ -311,6 +368,30 @@ def test_breathing_stays_off_without_the_switch(page):
     p.begin()
     assert "talk" not in p.snap()["state"]  # the prompts are as they were
     p.finish()
+
+
+MOTION = "the head moved 2.1 px per window in the crop; hold still"
+
+
+def test_a_refused_capture_gives_its_reason_once_with_the_switch(page, monkeypatch):
+    from app.live_vitals.web import app as web
+    monkeypatch.setattr(web, "RR_ENABLED", True)
+    p = page("still")
+    p.seconds(SHORT_SECONDS)
+    p.page.route("**/api/analyze", answer({
+        "ok": True, "model": "hr_spectral", "status": "capture_rejected", "value": None,
+        "quality": {"verdict": "REJECT", "reasons": [MOTION]},
+        "breathing": dict(BREATHING["no_reading"], reasons=[MOTION])}))
+    p.begin()
+    state = p.finish()["state"]
+    assert state.count(MOTION) == 1 and state.endswith("No breathing reading either.")
+    # With no breathing reading at all, the tile says so rather than keep 'analysing'.
+    p.page.unroute("**/api/analyze")
+    p.page.route("**/api/analyze", answer(NO_FACE))
+    p.begin()
+    p.finish()
+    shown = p.page.evaluate(SHOWN)
+    assert (shown["hero"], shown["chip"]) == (DASH, "no reading")
 
 
 def test_the_breathing_tile_shows_each_state_and_colours_none_by_value(page, monkeypatch):

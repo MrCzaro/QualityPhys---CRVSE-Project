@@ -2,6 +2,7 @@
 import itertools
 import logging
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -86,6 +87,13 @@ def test_the_page_loads_the_versioned_script(client):
 def test_the_script_is_served(client):
     response = client.get("/static/capture.js")
     assert response.status_code == 200 and "clearResults" in response.text
+
+
+def test_an_empty_page_shows_dashes_and_plain_model_names(client):
+    page = client.get("/").text
+    assert re.search(r'<span[^>]*id="model-hr"[^>]*>—</span>', page)
+    assert re.search(r'<p[^>]*id="fps-chip"[^>]*></p>', page)
+    assert ">hr_spectral</option>" in page and "(heart_rate)" not in page
 
 
 @pytest.mark.parametrize("url", [

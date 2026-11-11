@@ -412,6 +412,7 @@ $('record').onclick = async () => {
     recordingHud(false);
     buzz([80, 60, 80]);
     stage(SPINNER, 'Recording complete \u2014 analysing, this takes a moment');
+    clearResults('Analysing this capture.', 'analysing');
     $('state').textContent = 'analysing…';
     const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
     const body = new FormData();
@@ -496,6 +497,22 @@ function clearResults(message, chipText, verdict) {
   }
 }
 
+/* The words the chips and the tile give for a reading's status; the codes themselves stay
+   in Diagnostics. */
+const STATUS_WORDS = {
+  ok: 'ok', degraded_capture: 'degraded', unstable: 'unstable',
+  insufficient_quality: 'too few clean windows', no_estimate: 'no pulse found',
+  insufficient_frames: 'too short', capture_rejected: 'capture refused',
+  no_face: 'no face found'
+};
+const statusWords = status => STATUS_WORDS[status] || status || 'no reading';
+/* The tile's note for a refusal that did not come from the window gates. */
+const REFUSAL_NOTE = {
+  capture_rejected: 'the capture was refused before analysis',
+  insufficient_frames: 'the capture was too short',
+  no_face: 'no face was found in the capture'
+};
+
 /* Why a capture produced no value, in the terms of the gate that refused it. */
 function refusalReason(d) {
   const q = d.quality || {};
@@ -505,6 +522,8 @@ function refusalReason(d) {
         : 'the capture gates refused it';
     case 'insufficient_frames':
       return `the capture was too short (${d.message})`;
+    case 'no_face':
+      return 'no face was found in the capture';
     case 'no_estimate':
       return 'no analysis window found a cardiac peak';
     case 'insufficient_quality': {
@@ -570,7 +589,7 @@ function renderCrossCheck(d) {
 
   const gap = (spec.value != null && d.value != null)
     ? Math.abs(spec.value - d.value) : null;
-  const label = spec.value == null ? (spec.status || 'no reading')
+  const label = spec.value == null ? statusWords(spec.status)
     : gap == null ? spec.method
     : `${spec.method} · ${gap.toFixed(1)} bpm apart`;
   setChip($('spec-status'), label,
@@ -634,9 +653,14 @@ function formatStats(entries) {
 const RR_STATUS = { ok: ['ok', 'ACCEPT'], indicative: ['indicative', 'WARN'],
                     no_reading: ['no reading', 'REJECT'] };
 
-function breathingSentence(b) {
+/* `given` holds the reasons the state line has already given for heart rate. */
+function breathingSentence(b, given = []) {
   const reasons = (b.reasons || []).join('; ');
-  if (b.value == null) return `No breathing reading: ${reasons || 'it was not read'}.`;
+  if (b.value == null) {
+    const own = (b.reasons || []).filter(reason => !given.includes(reason));
+    if (b.reasons && b.reasons.length && !own.length) return 'No breathing reading either.';
+    return `No breathing reading: ${own.join('; ') || 'it was not read'}.`;
+  }
   return `Breathing ${b.value} br/min`
     + (b.status === 'indicative' ? ` (indicative: ${reasons})` : '') + '.';
 }
@@ -663,8 +687,12 @@ function breathingOptions(b) {
 function renderBreathing(b) {
   const hero = $('model-rr');
   if (!b) {
+    // No breathing reading came back at all, as when no face was found.
     hero.textContent = '—';
     hero.classList.add('text-muted-foreground');
+    setChip($('rr-status'), ...RR_STATUS.no_reading);
+    $('model-rr-note').textContent = 'no breathing reading';
+    $('stat-rr-b').textContent = '—';
     return;
   }
   const [text, level] = RR_STATUS[b.status] || RR_STATUS.no_reading;
@@ -700,13 +728,13 @@ function render(d) {
   lastResult = d;
 
   const hero = $('model-hr'), q = d.quality || {};
-  const captureWarn = q.verdict && q.verdict !== 'ACCEPT';
+  // A flagged capture qualifies a reading; a refused one has no reading to qualify.
+  const captureFlagged = q.verdict === 'WARN';
   let level = d.value == null ? 'REJECT'
     : (d.status === 'ok' ? 'ACCEPT'
        : (d.status === 'insufficient_quality' ? 'REJECT' : 'WARN'));
-  if (level === 'ACCEPT' && captureWarn) level = 'WARN';
-  const statusText = (d.status || 'no reading')
-    + (captureWarn ? ` · capture ${q.verdict}` : '');
+  if (level === 'ACCEPT' && captureFlagged) level = 'WARN';
+  const statusText = statusWords(d.status) + (captureFlagged ? ' · capture flagged' : '');
 
   setChip($('model-status'), statusText, level);
   setChip($('quality-chip'), statusText, level);
@@ -721,7 +749,7 @@ function render(d) {
   if (d.value == null) {
     hero.textContent = '—';
     hero.classList.add('text-muted-foreground');
-    $('model-hr-note').textContent = 'refused by the quality gates';
+    $('model-hr-note').textContent = REFUSAL_NOTE[d.status] || 'refused by the quality gates';
     $('state').textContent = `No reading: ${refusalReason(d)}. Open Diagnostics for the details.`;
   } else {
     hero.textContent = d.value.toFixed(1);
@@ -733,7 +761,12 @@ function render(d) {
   }
   if (RR_ON) {
     renderBreathing(d.breathing);
-    if (d.breathing) $('state').textContent += ` ${breathingSentence(d.breathing)}`;
+    // Breathing shares the face checks and the motion gate with heart rate, so a capture
+    // they refuse would otherwise give the same reason twice.
+    const given = d.value != null ? []
+      : (d.status === 'capture_rejected' && q.reasons && q.reasons.length) ? q.reasons
+      : [refusalReason(d)];
+    if (d.breathing) $('state').textContent += ` ${breathingSentence(d.breathing, given)}`;
   }
 
   $('stat-windows').textContent = `${d.n_windows ?? 0} / ${d.n_total ?? 0}`;

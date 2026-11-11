@@ -291,7 +291,7 @@ def vital_tile(title, value_id, unit, footnote, icon, chip_element=None):
                 cls="space-x-3"),
             chip_element or Label("pending", cls=LabelT.secondary)),
         DivLAligned(
-            Span("-", id=value_id,
+            Span("—", id=value_id,
                  cls="text-5xl font-semibold tracking-tight tabular-nums text-muted-foreground"),
             Span(unit, cls=TextPresets.muted_sm),
             cls="items-baseline space-x-2"),
@@ -592,8 +592,7 @@ def api_analyze(video: UploadFile, model: str = None, client: str = None):
 def index():
     """Main capture and results view, with a collapsible diagnostics panel."""
     options = [
-        fh.Option(f"{name} ({registry.get_estimator(name).vital})",
-                  value=name, selected=(name == registry.DEFAULT_ESTIMATOR))
+        fh.Option(name, value=name, selected=(name == registry.DEFAULT_ESTIMATOR))
         for name in registry.available() if installed(name)]
 
     # Only what the app measures is shown: variability could not be recovered from these
@@ -652,13 +651,15 @@ def index():
           "the breathing stream holds no face.", cls=TextPresets.muted_sm)
         if RR_ENABLED else None,
         Div(
-            DivFullySpaced(
-                DivLAligned(chip("framing-chip", "no camera"),
-                            chip("chest-chip", "chest not checked") if RR_ENABLED else None,
-                            P("-", id="fps-chip", cls=TextPresets.muted_sm),
-                            cls="space-x-3"),
-                fh.Select(*options, id="model", cls="uk-select",
-                          style="max-width:14rem")),
+            # The chips wrap as a row, and below 640 px the model menu takes a line of its
+            # own: beside the chips at 390 px it squeezed them onto two or three lines
+            # and cut its own label short. A long framing note still wraps in its chip.
+            Div(Div(chip("framing-chip", "no camera"),
+                    chip("chest-chip", "chest not checked") if RR_ENABLED else None,
+                    P("", id="fps-chip", cls=TextPresets.muted_sm),
+                    cls="flex flex-wrap items-center gap-x-3 gap-y-2"),
+                Div(fh.Select(*options, id="model", cls="uk-select"), cls="w-full sm:w-56"),
+                cls="flex flex-wrap items-center justify-between gap-3"),
             Div(
                 Button(UkIcon("video", cls="mr-2 h-4 w-4"), "Start camera",
                        id="start", type="button",
@@ -777,7 +778,7 @@ def index():
                       multiple=False),
             cls="space-y-6 pt-2"),
         P(DISCLAIMER, cls=(TextPresets.muted_sm, "pt-8 pb-4")),
-        Script(src="/static/capture.js?v=20261108-1"),
+        Script(src="/static/capture.js?v=20261111-1"),
         cls=("space-y-4", ContainerT.xl))
 
 

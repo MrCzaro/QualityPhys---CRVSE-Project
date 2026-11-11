@@ -342,12 +342,12 @@ the model. `check_rr` reruns the respiratory-rate readout on VitalVideos-WW's tr
 and exits 1 unless it reproduces NB_P3_39's 240 readings exactly; its held-out stage
 (`--stage confirm`) was NB_P3_40's one run and refuses to run again.
 
-`pytest` runs 332 tests on synthetic data only: the heart-rate readout and its gating,
+`pytest` runs 343 tests on synthetic data only: the heart-rate readout and its gating,
 the capture gates, video decoding (AVI, MP4 and browser-style WebM), the web endpoints,
 the HRV harness, the MCD-subset evaluation, the three robustness checks' rules, the
 respiratory-rate readout and its checks, the breathing stream and its refusals, the
 command line, and the capture page itself in headless Chromium, with the breathing tile
-and without. Those seven page tests carry the `browser` mark and need Playwright's
+and without. Those ten page tests carry the `browser` mark and need Playwright's
 Chromium (`python -m playwright install chromium`); `-m "not browser"` leaves them out.
 
 
