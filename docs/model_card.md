@@ -181,7 +181,7 @@ Interpretation:
   reference HR closely
 - the weaker aggregate figures reported earlier are consistent with ECG-Fitness
   contamination of the evaluation scope rather than with a weak checkpoint
-- this is independent support for the NB13 decision to exclude ECG-Fitness from
+- this is independent support for the NB_P2_13 decision to exclude ECG-Fitness from
   app-relevant model selection
 - it does not change the product decision: spectral consensus remains the primary
   app estimate and model HR remains experimental
@@ -219,15 +219,15 @@ Two practical points:
 
 ### Later Checkpoint Adoption Work
 
-NB10-NB13 tested whether the frozen source-FPS checkpoint should be replaced.
+NB_P2_10 to NB_P2_13 tested whether the frozen source-FPS checkpoint should be replaced.
 
 Summary:
 
-- NB10 shallow fine-tuning did not justify replacement
-- NB11 stronger transfer and scratch training did not produce an adoptable
+- NB_P2_10 shallow fine-tuning did not justify replacement
+- NB_P2_11 stronger transfer and scratch training did not produce an adoptable
   checkpoint
-- NB12 Optuna-guided transfer search did not produce an adoptable checkpoint
-- NB13 app-relevant training without ECG-Fitness produced modest transfer gains,
+- NB_P2_12 Optuna-guided transfer search did not produce an adoptable checkpoint
+- NB_P2_13 app-relevant without ECG-Fitness produced modest transfer gains,
   but no main candidate passed the predefined adoption policy
 
 Current decision:
@@ -451,6 +451,9 @@ From the architecture screen (2026-08-03, cross-subject validation, 148 val subj
 | TYrPPG | 2.85 M | 10.77 | 0.45 | 7.52 | 13.61 | 2.80 |
 | EfficientPhys | 2.16 M | 12.71 | 0.39 | 2.93 | 20.77 | 2.80 |
 
+Four of the five score exactly 2.80 on UBFC-rPPG, whose 8 validation subjects cannot
+separate the models.
+
 PhysNet was selected because it is statistically tied with RhythmMamba — 0.48 bpm
 apart, inside run-to-run noise — at **one sixth of the parameters**, which decides
 an app that must load and run on a laptop and a phone.
@@ -470,17 +473,24 @@ run, as distinct from the rejected variant below.
 | shared-3 (checkpoint metric) | 7.31 | **5.22** | -2.09 |
 | PhysDrive (zero-shot) | not run | 27.79 | — |
 
+The two columns come from different validation splits: v1's is the screen's (148
+subjects, 425 recordings), v2's is NB_P3_18's (157 subjects, 475 recordings with
+PhysDrive's), and 66 subjects are in both, so each change mixes the loss with the split.
+The UBFC-rPPG row barely depends on the model: NB_P3_18 printed 3.134 at every epoch
+from 16 to 30.
+
 The SNR loss is what moved MCD-rPPG, the corpus that had been the ceiling for every
 architecture screened: 10.69 down to 6.84 bpm. The same substitution on PhysFormer
-moved its MCD figure from 15.93 to 7.70 (NB_P3_20), so the gain belongs to the loss
-rather than to one architecture.
+moved its MCD figure from 15.93 to 7.70 (NB_P3_20, across the same change of split),
+and on PhaseNet, whose two variants ran on one split in one notebook, from 15.49 to
+8.56 (NB_P3_23), so the gain belongs to the loss rather than to one architecture.
 
 Validation agreement for the shipped run, 475 windows:
 
 | Dataset | n | MAE | RMSE | Bias | 95% limits of agreement | Pearson r |
 | --- | ---: | ---: | ---: | ---: | --- | ---: |
 | DLCN | 168 | 3.08 | 9.19 | +0.40 | -17.64 to +18.44 | 0.80 |
-| MCD-rPPG | 232 | 6.83 | 15.05 | +0.45 | -29.10 to +30.01 | 0.54 |
+| MCD-rPPG | 232 | 6.84 | 15.05 | +0.45 | -29.10 to +30.01 | 0.54 |
 | UBFC-rPPG | 7 | 3.13 | 5.86 | -3.13 | -13.63 to +7.36 | 0.97 |
 | PhysDrive (zero-shot) | 68 | 27.79 | 38.20 | +24.82 | -32.53 to +82.16 | 0.11 |
 | all | 475 | 8.45 | 18.71 | +3.87 | -32.04 to +39.78 | 0.42 |
@@ -520,15 +530,34 @@ that a window without a readable peak cannot shift the comparison.
 Only subjects 24 and 25 are outside v2's training split (window MAE 2.38 and 1.46);
 the other six were trained on. The set detects drift; it is not a held-out figure.
 
-**MCD-rPPG subset, 6 subjects across 12 recordings** (rest and post-exercise). Three of
-the six (4874, 6137, 8584) are in v2's training split.
-Ground truth is the 100 Hz contact PPG that ships frame-aligned with each recording.
+**MCD-rPPG subset, 6 subjects across 12 recordings** (rest and post-exercise).
+`check_mcd_subset.py`, run 2026-11-11, through the app's capture path and every gate.
+Three of the six (4874, 6137, 8584) are in v2's training split, and all six were chosen
+for the highest cardiac signal quality (Limitations). Ground truth is the 100 Hz
+contact PPG that ships frame-aligned with each recording, read out over the same
+windows and paired by start frame. The primary set is the windows the reference's own
+gating keeps; the other takes every window with a finite reference.
 
 ```text
-per-window HR RMSE:     5.29 bpm
-capture-level MAE:      0.32 bpm   (median over ~65 windows per recording)
-recordings reporting:   12 / 12
+                      primary set   all windows
+windows               762           786
+per-window HR MAE     1.34 bpm      1.41 bpm
+per-window HR RMSE    3.20 bpm      3.46 bpm
+capture-level MAE     0.25 bpm      0.25 bpm   (median over ~65 windows per recording)
+recordings reporting  12 / 12
 ```
+
+On the three subjects outside v2's training split the primary window MAE is 1.10 bpm
+(RMSE 3.13), and on the three inside it 1.59 (3.27). POS, through the same gates,
+reports 7 of the 12 recordings (primary window MAE 8.78, RMSE 17.73).
+
+MCD's AVI files hold a trap the capture path cannot see. Three of the twelve declare
+24 fps while their frames were taken at 29.5-29.8, and their timestamps repeat the
+declared rate, so the measured-rate check passes them: read at the declared rate they
+come out 18-22 bpm low, with status `ok`, under the rate gate's below-27-fps flag. The
+run reads every recording at the rate its PPG clock gives (frame rows over the
+reference's time span). Only a file whose timestamps repeat a wrong declared rate is
+exposed; a browser capture's timestamps are written as the frames arrive.
 
 For context, the MCD-rPPG paper (Egorov et al., ACMMM 2025) reports frontal-camera
 HR MAE of 2.82 (RhythmFormer), 3.80 (POS) and 4.08 (PhysFormer). **These are not
@@ -596,13 +625,14 @@ validation.
 
 **Calibration.** The shrinkage-toward-the-corpus-mean failure documented in Card 1 is
 **absent** here. Validation bias is +0.40 bpm on DLCN and +0.45 on MCD-rPPG, and on the
-MCD subset above it is near zero across 63-96 bpm (+0.04 at 29.9 fps, -0.19 at 24 fps).
+MCD subset above it is near zero across 63-113 bpm (window bias -0.23 bpm, primary set).
 
-The one consistent negative is UBFC-rPPG: -3.13 bpm bias in validation (7 subjects),
-and -0.784 mean signed error across the 8 regression subjects, 6 of them seen in
-training. That corpus sits at 90-123 bpm, the top of this app's stated range, and the
-largest single error in the set is -3.15 bpm on subject 11 at 123 bpm — the fastest,
-and a training subject. High rates are under-read.
+The one consistent negative is UBFC-rPPG's regression set: -0.784 mean signed error
+across its 8 subjects, 6 of them seen in training. That corpus sits at 90-123 bpm, the
+top of this app's stated range, and the largest single error in the set is -3.15 bpm on
+subject 11 at 123 bpm — the fastest, and a training subject. High rates are under-read.
+v2's validation bias on UBFC-rPPG, -3.13 bpm over 7 subjects, is no evidence either way:
+that figure barely moves with the model (Training Reference).
 
 On UBFC-Phys T1 the window bias is **positive**: +4.46 bpm for PhysNet. The 256 windows
 where both estimators lock onto a higher component read on average 29.6 bpm high and
@@ -623,7 +653,8 @@ confidence gate          windows below 0.65 spectral concentration are discarded
 MAD outlier rejection    windows beyond 3 MADs from the median are discarded
 minimum usable windows   fewer than 3 surviving windows is not a reading
 minimum usable fraction  below 0.25 surviving, no value is reported at all
-acquisition rate         below 20 fps refused outright, below 27 fps flagged
+acquisition rate         below 20 fps refused outright, below 27 fps flagged,
+                         above 33 fps flagged (each window spans less time)
 framing                  a box clamped by more than 2% of its side is refused
 face found               the face is looked for in 12 frames spread over the capture:
                          found in 9 or fewer refused, in 10 or 11 flagged
@@ -684,10 +715,10 @@ baselines and phone captures.
   the torso below the face, by readout A, confirmed on lab video (NB_P3_40); its evidence
   and limits are in Card 3.
   
-- **MCD-rPPG is the standing accuracy ceiling** — around 10 bpm at training time
-  against 2-3 on DLCN and UBFC-rPPG, for every architecture screened. Two candidate
-  explanations, source frame rate and crop aspect, were each tested and eliminated.
-  It remains unexplained.
+- **MCD-rPPG is the standing accuracy ceiling** — 6.84 bpm in v2's validation against
+  about 3 on DLCN and UBFC-rPPG, and above 10 bpm for every architecture screened. Two
+  candidate explanations, source frame rate and crop aspect, were each tested and
+  eliminated. It remains unexplained.
 - **The MCD subset used above was chosen by highest cardiac SQI**, so it is the
   cleanest available and its figures must not be quoted as MCD performance.
 - **In-vehicle conditions fail outright.** Zero-shot on PhysDrive the checkpoint scores
@@ -700,9 +731,9 @@ baselines and phone captures.
   subject has settled. ECG-Fitness has 18 primary recordings above 120 bpm, but 15 are
   during exercise. Before the motion gate PhysNet reported 3 of them and 2 were more
   than 10 bpm off; with the gate it reports none (14 refused for motion, 4 by the
-  quality gates). What evidence exists points one way: UBFC-rPPG is the fastest resting
-  corpus at 90-123 bpm and carries the only negative validation bias, and the largest
-  error in its regression set is on its fastest subject.
+  quality gates). What evidence exists points one way: on UBFC-rPPG, the fastest resting
+  corpus at 90-123 bpm, the regression set reads low on average (-0.78 bpm), and its
+  largest error is on its fastest subject.
 - **Slow pulses, browser-grade compression and lower frame rates were each tested once**,
   under a rule fixed before the run (NB_P3_38; VitalVideos-WW; PhysNet v2 weights SHA-256
   f30fae25…e6b8; through the app's own code; run 2026-11-01).
@@ -963,10 +994,10 @@ is coloured by status, as heart rate's is, never by the value.
   recordings replayed through its own code (NB_P3_41). On live browser captures it has
   only the developer's paced self-check, which is device testing. The independent
   webcam-grade test is pending, and until it confirms, the switch stays off by default.
-- **Who was tested.** The belt-confirmed recordings lean young (on the held-out split, 17
-  of 18 participants aged 40 or under against 9 of 12 over 60), only 7 of the 56 breathe
-  at 8 or fewer or 25 or more breaths/min, and site and skin type are confounded.
-  Children, lying down, talking and movement were not tested.
+- **Who was tested.** The belt-confirmed recordings lean young (on the held-out split, a
+  belt was confirmed for 17 of 18 participants aged 40 or under against 9 of 12 over
+  60), only 7 of the 56 breathe at 8 or fewer or 25 or more breaths/min, and site and
+  skin type are confounded. Children, lying down, talking and movement were not tested.
 - **The chest must be in view.** The same participants' close-up iPhone recordings left a
   median 4.5 of 240 rows below the face box, and only 6 of 12 could be read (NB_P3_40).
   The page's chest chip and shaded band guide the framing; how users frame themselves has
