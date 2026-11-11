@@ -21,7 +21,7 @@ so those two rows check the pipeline rather than held-out accuracy (see the mode
 | UBFC-Phys, 168 recordings, never trained on | rest (T1): **6.97 bpm** window MAE, 3.93 recording MAE |
 | VitalVideos-WW, 300 recordings, zero-shot | **3.12 bpm** window MAE; `ok` recordings **0.37 bpm** (249 of the 252 with a reference reading) |
 | UBFC-rPPG regression set, 8 subjects (6 in training) | 1.24 bpm mean window MAE, −0.78 signed |
-| MCD-rPPG subset, 6 subjects / 12 recordings (3 in training) 
+| MCD-rPPG subset, 6 subjects / 12 recordings (3 in training) | 1.34 bpm window MAE, 3.20 RMSE, 12/12 reporting |
 | Cross-subject validation during training | **5.22 bpm** shared MAE (DLCN 3.08, MCD 6.84, UBFC 3.13) |
 | Pulse oximeter, one resting capture (device testing, not validation) | oximeter 60 → model 61.2, classical 60.6–61.2 |
 | Beat timing and pulse-rate variability, Rice iPPG: 12 still subjects, one lab camera, the app's gates bypassed (exploratory; Rice's rig only) | beats timed to **8 ms**; SDNN within 10% of a finger oximeter in **8 of 12**, RMSSD in 5 of 12 |
@@ -164,10 +164,10 @@ the shared three corpora, taking each model's strongest run:
 
 | Model | Shared MAE | DLCN | MCD | UBFC-rPPG | Checkpoint |
 |---|---:|---:|---:|---:|---:|
-| PhaseNet (SNR) | 6.15 | 2.88 | 8.56 | 4.68 | 13.5 MB |
+| RhythmFormer | **4.26** | 2.14 | 5.77 | 4.68 | 13.5 MB |
 | **PhysNet v2** | **5.22** | 3.08 | 6.84 | 3.13 | **3.1 MB** |
 | PhysFormer v2 | 5.63 | 2.88 | 7.70 | 3.12 | — |
-| PhaseNet (SNR) | 6.15 | 2.88 | 8.56 | 4.69 | — |
+| PhaseNet (SNR) | 6.15 | 2.88 | 8.56 | 4.68 | — |
 | RhythmMamba v2 | 7.50 | 6.56 | 8.30 | 3.12 | — |
 
 The UBFC-rPPG column rests on 7 validation subjects and barely depends on the model: two
