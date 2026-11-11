@@ -550,9 +550,9 @@ document.addEventListener('click', event => {
 });
 
 
-/* Agreement between the neural and classical estimates. 5 bpm is the tolerance
-   ANSI/AAMI EC13 allows a heart-rate meter, so it is the natural line between
-   two readings that corroborate each other and two that do not. */
+/* Agreement between the neural and classical estimates. ANSI/AAMI EC13 allows a
+   heart-rate meter an error of 10% or 5 bpm, whichever is greater. The fixed 5 bpm
+   here is that floor, so it stays within the standard's tolerance at any rate. */
 const AGREEMENT_BPM = 5;
 
 function renderCrossCheck(d) {
