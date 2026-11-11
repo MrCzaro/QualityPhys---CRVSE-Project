@@ -1,0 +1,76 @@
+{
+  "check": "hrv-from-video",
+  "cache_dir": "D:\\QualityPhys\\demo_data\\mcd_rppg_subset\\.crop_cache",
+  "recordings": [
+    "4087_after",
+    "4087_before",
+    "4874_after",
+    "4874_before",
+    "5130_after",
+    "5130_before",
+    "6137_after",
+    "6137_before",
+    "8584_after",
+    "8584_before",
+    "9092_after",
+    "9092_before"
+  ],
+  "reconstructions": {
+    "reused": 0,
+    "computed": 12
+  },
+  "settings": {
+    "clip_len": 160,
+    "window_stride": 80,
+    "match_tolerance_s": 0.15,
+    "max_lag_s": 0.4,
+    "anchor_half_width_s": 0.25,
+    "min_slip_margin_s": 0.25
+  },
+  "methods": {
+    "physnet": {
+      "recordings": 12,
+      "match_rate": 0.9017504167658966,
+      "timing_ms": 46.45586621399378,
+      "rmssd_error_ms": 73.56751534645412,
+      "sdnn_error_ms": 39.28062151567869,
+      "gap_ms": 52.2432107841162,
+      "margin_ms": 120.16490566387894
+    },
+    "pos": {
+      "recordings": 12,
+      "match_rate": 0.8391765704584041,
+      "timing_ms": 55.07106666900441,
+      "rmssd_error_ms": 157.28334796101495,
+      "sdnn_error_ms": 102.53600802194524,
+      "gap_ms": 64.68095459458922,
+      "margin_ms": 22.2979834168342
+    },
+    "reference": {
+      "recordings": 12,
+      "match_rate": 1.0,
+      "timing_ms": 0.0,
+      "rmssd_error_ms": 7.105427357601002e-15,
+      "sdnn_error_ms": 2.6645352591003757e-15,
+      "gap_ms": 0.0,
+      "margin_ms": 250.0
+    }
+  },
+  "provenance": {
+    "command": [
+      "check_hrv_from_video.py",
+      "--no-cache"
+    ],
+    "git": {
+      "commit": "309a5f6e6fa1ce15a389194f4e9422ad6cdb61a2",
+      "dirty": false,
+      "changed": []
+    },
+    "weights": {
+      "file": "phase_3_physnet_v2_baseline_best.zip",
+      "sha256": "f30fae250fb948e2aaece9aae5ec2d77fcc438d7ef1abbe54ae878a7eecee6b8",
+      "bytes": 3106459
+    },
+    "written_utc": "2026-11-11T14:44:22+00:00"
+  }
+}
