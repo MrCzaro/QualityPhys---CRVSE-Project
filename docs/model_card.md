@@ -227,7 +227,7 @@ Summary:
 - NB_P2_11 stronger transfer and scratch training did not produce an adoptable
   checkpoint
 - NB_P2_12 Optuna-guided transfer search did not produce an adoptable checkpoint
-- NB_P2_13 app-relevant without ECG-Fitness produced modest transfer gains,
+- NB_P2_13 app-relevant training without ECG-Fitness produced modest transfer gains,
   but no main candidate passed the predefined adoption policy
 
 Current decision:
