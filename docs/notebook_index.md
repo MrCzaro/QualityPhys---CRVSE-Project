@@ -25,6 +25,9 @@ Within a phase, later notebooks should be trusted more than earlier ones when th
 disagree, because they were written after the issues the earlier ones exposed. Where
 both phases speak to the same question, Phase 3 supersedes Phase 2.
 
+NB_P3_02, NB_P3_27, NB_P3_30 and NB_P3_41 were run section by section, so their
+execution counts are out of order; each cell's output is the one it printed when it ran.
+
 ## Phase 2: Dataset Preprocessing
 
 | Notebook | Role | Notes |
@@ -37,7 +40,7 @@ both phases speak to the same question, Phase 3 supersedes Phase 2.
 | `NB_P2_06_MCD-rPPG_FrontalCam_Ensemble.ipynb` | MCD frontal-camera ensemble | Created frontal-camera ensemble rPPG artifacts. |
 | `NB_P2_07_UBFC-rPPG_Ensemble.ipynb` | UBFC-rPPG ensemble | Built POS, CHROM, and GREEN ensemble-style artifacts for UBFC-rPPG. |
 | `NB_P2_08_UBFC-Phys_Ensemble.ipynb` | UBFC-Phys ensemble | Built POS, CHROM, and GREEN ensemble-style artifacts for UBFC-Phys. |
-| `NB_P2-09_ECG_Fitness_Ensemble.ipynb` | ECG-Fitness ensemble | Historical ECG-Fitness ensemble artifact. It contains a saved error output and should be treated as a development artifact rather than a clean final notebook. |
+| `NB_P2_09_ECG_Fitness_Ensemble.ipynb` | ECG-Fitness ensemble | Historical ECG-Fitness ensemble artifact, to be treated as a development artifact rather than a clean final notebook. |
 
 ## Phase 2: POS-Only Model Experiments
 
@@ -88,9 +91,9 @@ ECG-Fitness, which shaped the later app-scope decisions.
 | `NB_P2_12_Live-Compatible_CRVSE_Optuna_Search.ipynb` | Optuna transfer search | Optuna-guided transfer improved some non-ECG metrics but did not produce an adoptable app checkpoint. |
 | `NB_P2_13_App-Relevant_CRVSE_Training_Without_ECG_Fitness.ipynb` | App-scope training without ECG-Fitness | Excluded ECG-Fitness for still/seated app scope. Transfer produced modest gains, scratch remained worse overall, and no candidate passed the adoption policy. |
 
-NB13 closed checkpoint adoption for the Phase-2 app (`app/live_hr_demo/`, now frozen):
+NB_P2_13 closed checkpoint adoption for the Phase-2 app (`app/live_hr_demo/`, now frozen):
 
-- no NB13 candidate was adopted
+- no NB_P2_13 candidate was adopted
 - the frozen source-FPS CRVSE PhysFormer checkpoint remains the app checkpoint
 - spectral consensus remains the primary app estimate
 - model HR remains experimental
@@ -117,7 +120,7 @@ sets it is judged on. Each is listed with the question it asked and what it foun
 | `NB_P3_10_HR_RhythmMamba_Training.ipynb` | RhythmMamba on the same pipeline? | 6.83 bpm, the screen's lowest (MCD 10.49), at 4.92 M parameters. |
 | `NB_P3_11_HR_EfficientPhys_Training.ipynb` | EfficientPhys on the same pipeline? | 12.71 bpm, MCD 20.77. |
 | `NB_P3_12_HR_TYrPPG_Training.ipynb` | TYrPPG on the same pipeline? | 10.77 bpm (DLCN 7.52, MCD 13.61). |
-| `NB_P3_13_HR_PhysNet_Optuna.ipynb` | Does a hyperparameter search improve PhysNet? | No: the best configuration retrained to 7.24 against the untuned 7.31 (evaluated in NB_P3_19). |
+| `NB_P3_13_HR_PhysNet_Optuna.ipynb` | Does a hyperparameter search improve PhysNet? | No: the best configuration retrained to 7.24 against the untuned 7.31, inside run-to-run noise (evaluated in NB_P3_19). |
 | `NB_P3_14_HR_RhythmMamba_Optuna.ipynb` | Does a hyperparameter search improve RhythmMamba? | No: the best proxy, 8.37, is worse than the untuned 6.83 (evaluated in NB_P3_19). |
 | `NB_P3_15_VitalVideos_Exploration.ipynb` | What does VitalVideos-WW provide, and do video and references line up? | Per person, 60 s of 60 fps lab video and an iPhone clip, with 500 Hz PPG, ECG and respiration, skin type and blood pressure. The lab video is the model input, the heart-rate references agree, and respiration is usable behind a periodicity check. |
 | `NB_P3_16_PhysDrive_Exploration.ipynb` | What does PhysDrive (drivers in vehicles) provide? | A clean frame-synced BVP under real in-vehicle motion and light. Its respiration channel is not a usable reference: cross-sensor agreement is at chance. |
@@ -127,7 +130,7 @@ sets it is judged on. Each is listed with the question it asked and what it foun
 | `NB_P3_20_HR_PhysFormer_v2.ipynb` | Does the SNR loss help PhysFormer too? | Yes: 9.71 to 5.63 bpm, MCD 15.93 to 7.70. |
 | `NB_P3_21_HR_RhythmMamba_v2.ipynb` | Does the SNR loss help RhythmMamba? | No: 6.83 to 7.50, DLCN 2.32 to 6.56, with unstable training. |
 | `NB_P3_22_HR_RhythmFormer.ipynb` | How does RhythmFormer do with the SNR recipe? | The best in-distribution result (4.26 bpm, MCD 5.77) and the worst in-vehicle zero-shot (37.4 bpm, r 0.07). Later ruled out as the app's model: 4.3 times PhysNet's checkpoint, and too slow for capture-then-analyse. |
-| `NB_P3_23_HR_PhaseNet.ipynb` | PhaseNet with its own loss or the SNR loss? | SNR 6.15 against native 10.32 (MCD 8.56 against 15.49): the SNR recipe helped four of the five architectures tried. |
+| `NB_P3_23_HR_PhaseNet.ipynb` | PhaseNet with its own loss or the SNR loss? | SNR 6.15 against native 10.32 (MCD 8.56 against 15.49): the SNR recipe helped three of the four architectures tried both ways (RhythmFormer was only trained with it). |
 | `NB_P3_24_UBFC-Phys_Exploration.ipynb` | What is in UBFC-Phys, and can it serve as a held-out set? | 56 subjects at rest, speaking and doing arithmetic, 180 s of 35 fps video with a 64 Hz wrist BVP. Adopted as held-out. |
 | `NB_P3_25_UBFC-Phys_Preprocessing.ipynb` | How does UBFC-Phys go into a held-out store? | 168 recordings with the wrist BVP on the frame times, never used in training. |
 | `NB_P3_26_UBFC-Phys_evaluation_review.ipynb` | When PhysNet v2 and POS agree but both miss the wrist reference (7.4% of rest windows), which is wrong? | The reference is sound and no files are swapped; timing offsets explain 3 recordings and camera failures 4. Two estimators agreeing is not corroboration. |
@@ -144,7 +147,7 @@ sets it is judged on. Each is listed with the question it asked and what it foun
 | `NB_P3_37_VitalVideos_PRV_Confirmation.ipynb` | Does v2's 60 s SDNN hold on VitalVideos-WW, under a rule fixed in advance? | No: within 10% of the contact PPG in 9.3% of 236 recordings, against a bar of 50%. "HRV" is not earned and RMSSD is closed; the Rice result stands for one laboratory camera only. |
 | `NB_P3_38_HR_Robustness_Checks.ipynb` | Does the heart-rate reading hold below 60 bpm, after a browser-grade encode and at lower frame rates? Three checks, each under a rule fixed in advance. | Below 60 bpm: inconclusive (good windows 63.6% against 85.8% at 65-90 bpm; the loss is v2's, not the confidence formula's). The app's recorder setting: inconclusive (9 of 10 readings within 0.72 bpm, one marginal recording lost; POS lost 6). Frame rate: v2 holds down to 24 fps, with 22 and 20 fps unresolved. No gate moved. |
 | `NB_P3_39_RR_Exploration.ipynb` | Which camera readout carries the breathing rate, against a waist belt recorded with the video? Development on VitalVideos-WW's training split, each check's method fixed before it ran. | Only the torso's motion in the whole frame: two readouts put 197 of 208 within 2 breaths/min (94.7%), against 71 for a constant at the training median. Head motion in the face crop, and the face's colour intensity, pulse amplitude and pulse-rate swing, did not beat the constant; on Rice's paced deep breathing the pulse-rate swing followed the pace while intensity and amplitude did not. Readout A (pixel components) chosen at the gate. |
-| `NB_P3_40_RR_Confirmation.ipynb` | Does readout A hold on the held-out split, under a rule fixed before any of its frames was read? | Confirmed: 54 of 56 within 2 breaths/min of the belt (96.4%, 95% 87.9-99.0%), against 22 for the constant; an encode at the app's recorder setting moved no reading on 11 raw recordings. A close-up phone framing leaves too little torso below the face to read half of its recordings. The app then kept only the face crop. |
+| `NB_P3_40_RR_Confirmation.ipynb` | Does readout A hold on the held-out split, under a rule fixed before any of its frames was read? | Confirmed: 54 of 56 within 2 breaths/min of the belt (96.4%, 95% 87.9-99.0%), against 22 for the constant; an encode at the app's recorder setting moved no reading on 11 raw recordings. A close-up phone framing leaves too little torso below the face to read half of its recordings. At the time the app kept only the face crop. |
 | `NB_P3_41_RR_App_Path.ipynb` | Does the app's own path read the breathing rate as the confirming run did, does ordinary webcam framing leave enough torso below the face, and does the live page work? Each rule fixed before its check ran. | Yes to each. With the app's own face detector, the 12 held-out recordings kept as raw video were read, lossless and at the app's recorder setting, within 0.01 breaths/min of the confirming run; all 20 landscape webcam videos on disk leave more than the 8% floor below the face box; on the training split fewer torso rows cost no accuracy; and five paced captures of the developer read within 1 breath/min of the pace (device testing, not validation). The switch stays off by default until an independent webcam-grade test confirms. |
 
 Main interpretation: the training loss mattered more than the architecture (NB_P3_18,
