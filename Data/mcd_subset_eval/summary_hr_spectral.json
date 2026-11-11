@@ -1,0 +1,384 @@
+{
+  "estimator": "hr_spectral",
+  "root": "D:\\QualityPhys\\demo_data\\mcd_rppg_subset",
+  "device": "cpu",
+  "limit": null,
+  "recordings": [
+    "4087_before",
+    "4087_after",
+    "4874_before",
+    "4874_after",
+    "5130_before",
+    "5130_after",
+    "6137_before",
+    "6137_after",
+    "8584_before",
+    "8584_after",
+    "9092_before",
+    "9092_after"
+  ],
+  "settings": {
+    "clip_len": 160,
+    "window_stride": 80,
+    "min_confidence": 0.65,
+    "time_base": "PPG clock: frame rows over the .PW file's span",
+    "clock_fps": [
+      29.117,
+      29.899
+    ],
+    "window_seconds": [
+      5.35,
+      5.5
+    ],
+    "training_window_seconds": 5.33
+  },
+  "caveats": [
+    "the six subjects were chosen for the highest cardiac signal quality: this is not a sample of MCD-rPPG",
+    "v2 trained on three of the subjects and validated on the other three (the groups), so none of its figures here is a held-out result",
+    "the reference is the dataset's finger PPG, resampled to one sample per frame",
+    "the capture gates read the AVI timestamps, which repeat the rate the container claims",
+    "the PPG clock gives each recording's average frame rate; one that lost frames runs faster between the losses, so its readings can sit slightly low, in the estimators and the reference alike"
+  ],
+  "analysis_sets": {
+    "primary": "windows kept by the reference's own gating, in recordings whose reference yields a reading",
+    "sensitivity": "every window with a finite reference reading"
+  },
+  "refused_captures": "count as not reporting and add no windows",
+  "groups": {
+    "all": {
+      "n_recordings": 12,
+      "n_reference_accepted": 12,
+      "n_reporting": 7,
+      "status_counts": {
+        "degraded_capture": 1,
+        "insufficient_quality": 5,
+        "ok": 6
+      },
+      "capture_verdicts": {
+        "ACCEPT": 8,
+        "WARN": 4
+      },
+      "capture_gates": {
+        "framing": {
+          "ACCEPT": 12
+        },
+        "face": {
+          "ACCEPT": 11,
+          "WARN": 1
+        },
+        "rate": {
+          "ACCEPT": 9,
+          "WARN": 3
+        },
+        "motion": {
+          "ACCEPT": 12
+        }
+      },
+      "primary": {
+        "n_recordings": 12,
+        "n_windows_eligible": 762,
+        "n_windows_model_no_peak": 2,
+        "window": {
+          "n": 760,
+          "mae": 8.78037752883356,
+          "rmse": 17.732701849272,
+          "mape": 9.118666389512226,
+          "bias": -2.537423698687061,
+          "loa_low": -36.95850633886297,
+          "loa_high": 31.883658941488843,
+          "r": 0.6325678702275165
+        },
+        "coverage": 0.5833333333333334,
+        "recording": {
+          "n": 7,
+          "mae": 0.19645762947918094,
+          "rmse": 0.2450223436249615,
+          "mape": 0.2778669796680359,
+          "bias": -0.07097215069869886,
+          "loa_low": -0.5674575469767523,
+          "loa_high": 0.42551324557935466,
+          "r": 0.9995570851684653
+        },
+        "status_counts": {
+          "ok": 6,
+          "insufficient_quality": 5,
+          "degraded_capture": 1
+        },
+        "mean_usable_fraction": 0.4987185557498058
+      },
+      "sensitivity": {
+        "n_recordings": 12,
+        "n_windows_eligible": 786,
+        "n_windows_model_no_peak": 2,
+        "window": {
+          "n": 784,
+          "mae": 8.797249185635115,
+          "rmse": 17.69638541407763,
+          "mape": 9.149839028607056,
+          "bias": -2.6055753086492106,
+          "loa_low": -36.93436486917428,
+          "loa_high": 31.723214251875863,
+          "r": 0.6304427291158794
+        },
+        "coverage": 0.5833333333333334,
+        "recording": {
+          "n": 7,
+          "mae": 0.20700266257419134,
+          "rmse": 0.24344341419483084,
+          "mape": 0.29702476484879553,
+          "bias": -0.10287288630329629,
+          "loa_low": -0.5699763318210137,
+          "loa_high": 0.3642305592144211,
+          "r": 0.9996172131598959
+        },
+        "status_counts": {
+          "ok": 6,
+          "insufficient_quality": 5,
+          "degraded_capture": 1
+        },
+        "mean_usable_fraction": 0.4987185557498058
+      }
+    },
+    "outside_v2_training": {
+      "n_recordings": 6,
+      "n_reference_accepted": 6,
+      "n_reporting": 4,
+      "status_counts": {
+        "insufficient_quality": 2,
+        "ok": 4
+      },
+      "capture_verdicts": {
+        "ACCEPT": 3,
+        "WARN": 3
+      },
+      "capture_gates": {
+        "framing": {
+          "ACCEPT": 6
+        },
+        "face": {
+          "ACCEPT": 5,
+          "WARN": 1
+        },
+        "rate": {
+          "ACCEPT": 4,
+          "WARN": 2
+        },
+        "motion": {
+          "ACCEPT": 6
+        }
+      },
+      "primary": {
+        "n_recordings": 6,
+        "n_windows_eligible": 385,
+        "n_windows_model_no_peak": 0,
+        "window": {
+          "n": 385,
+          "mae": 6.36837019646934,
+          "rmse": 15.330833511046958,
+          "mape": 6.0702912295768,
+          "bias": -3.9693733213188103,
+          "loa_low": -33.03093050416657,
+          "loa_high": 25.092183861528948,
+          "r": 0.7425204972742881
+        },
+        "coverage": 0.6666666666666666,
+        "recording": {
+          "n": 4,
+          "mae": 0.2415105242082376,
+          "rmse": 0.2860750761264811,
+          "mape": 0.35545369748477235,
+          "bias": -0.02191093634239394,
+          "loa_low": -0.6674579361966938,
+          "loa_high": 0.6236360635119059,
+          "r": 0.9997689921207022
+        },
+        "status_counts": {
+          "ok": 4,
+          "insufficient_quality": 2
+        },
+        "mean_usable_fraction": 0.6184926184926184
+      },
+      "sensitivity": {
+        "n_recordings": 6,
+        "n_windows_eligible": 394,
+        "n_windows_model_no_peak": 0,
+        "window": {
+          "n": 394,
+          "mae": 6.238497148375614,
+          "rmse": 15.155601739784654,
+          "mape": 5.951574934340891,
+          "bias": -3.885928870976258,
+          "loa_low": -32.634382531784325,
+          "loa_high": 24.862524789831806,
+          "r": 0.7427541838911126
+        },
+        "coverage": 0.6666666666666666,
+        "recording": {
+          "n": 4,
+          "mae": 0.22942271097427636,
+          "rmse": 0.27353828961584914,
+          "mape": 0.3408219903208406,
+          "bias": -0.04719560250021004,
+          "loa_low": -0.6569867294035274,
+          "loa_high": 0.5625955244031073,
+          "r": 0.9997774028657518
+        },
+        "status_counts": {
+          "ok": 4,
+          "insufficient_quality": 2
+        },
+        "mean_usable_fraction": 0.6184926184926184
+      }
+    },
+    "inside_v2_training": {
+      "n_recordings": 6,
+      "n_reference_accepted": 6,
+      "n_reporting": 3,
+      "status_counts": {
+        "degraded_capture": 1,
+        "insufficient_quality": 3,
+        "ok": 2
+      },
+      "capture_verdicts": {
+        "ACCEPT": 5,
+        "WARN": 1
+      },
+      "capture_gates": {
+        "framing": {
+          "ACCEPT": 6
+        },
+        "face": {
+          "ACCEPT": 6
+        },
+        "rate": {
+          "ACCEPT": 5,
+          "WARN": 1
+        },
+        "motion": {
+          "ACCEPT": 6
+        }
+      },
+      "primary": {
+        "n_recordings": 6,
+        "n_windows_eligible": 377,
+        "n_windows_model_no_peak": 2,
+        "window": {
+          "n": 375,
+          "mae": 11.25670505672749,
+          "rmse": 19.899263483181695,
+          "mape": 12.248331553712594,
+          "bias": -1.067288752785132,
+          "loa_low": -40.065738703901516,
+          "loa_high": 37.93116119833125,
+          "r": 0.5443327918676986
+        },
+        "coverage": 0.5,
+        "recording": {
+          "n": 3,
+          "mae": 0.1363871031737721,
+          "rmse": 0.17596954793864505,
+          "mape": 0.17441802257905412,
+          "bias": -0.1363871031737721,
+          "loa_low": -0.40330542584911644,
+          "loa_high": 0.1305312195015723,
+          "r": 0.9999992224033973
+        },
+        "status_counts": {
+          "insufficient_quality": 3,
+          "ok": 2,
+          "degraded_capture": 1
+        },
+        "mean_usable_fraction": 0.378944493006993
+      },
+      "sensitivity": {
+        "n_recordings": 6,
+        "n_windows_eligible": 392,
+        "n_windows_model_no_peak": 2,
+        "window": {
+          "n": 390,
+          "mae": 11.382244833533175,
+          "rmse": 19.937099833963106,
+          "mape": 12.380905831532358,
+          "bias": -1.3120899149136818,
+          "loa_low": -40.354176286045494,
+          "loa_high": 37.729996456218124,
+          "r": 0.5422334083564829
+        },
+        "coverage": 0.5,
+        "recording": {
+          "n": 3,
+          "mae": 0.17710926470741128,
+          "rmse": 0.19626520141549555,
+          "mape": 0.23862846421940193,
+          "bias": -0.17710926470741128,
+          "loa_low": -0.3801231322760551,
+          "loa_high": 0.025904602861232556,
+          "r": 0.9999920394710101
+        },
+        "status_counts": {
+          "insufficient_quality": 3,
+          "ok": 2,
+          "degraded_capture": 1
+        },
+        "mean_usable_fraction": 0.378944493006993
+      }
+    }
+  },
+  "claimed_rate": {
+    "rates": [
+      {
+        "recording": "4874_before",
+        "claimed_fps": 24.0,
+        "clock_fps": 29.485,
+        "off_pct": -18.6
+      },
+      {
+        "recording": "4874_after",
+        "claimed_fps": 29.9,
+        "clock_fps": 29.117,
+        "off_pct": 2.7
+      },
+      {
+        "recording": "9092_before",
+        "claimed_fps": 24.0,
+        "clock_fps": 29.66,
+        "off_pct": -19.1
+      },
+      {
+        "recording": "9092_after",
+        "claimed_fps": 24.0,
+        "clock_fps": 29.793,
+        "off_pct": -19.4
+      }
+    ],
+    "n_reference_accepted": 4,
+    "at_clock": {
+      "status_counts": {
+        "insufficient_quality": 4
+      },
+      "capture": {
+        "n": 0
+      }
+    },
+    "at_claimed_rate": {
+      "status_counts": {
+        "insufficient_quality": 4
+      },
+      "capture": {
+        "n": 0
+      }
+    }
+  },
+  "provenance": {
+    "command": [
+      "check_mcd_subset.py"
+    ],
+    "git": {
+      "commit": "e1c7032eeed7ca25997f3b3cf4114bd56ae60313",
+      "dirty": false,
+      "changed": []
+    },
+    "weights": null,
+    "written_utc": "2026-11-11T07:07:51+00:00"
+  }
+}

@@ -1,0 +1,387 @@
+{
+  "estimator": "hr_physnet_v2",
+  "root": "D:\\QualityPhys\\demo_data\\mcd_rppg_subset",
+  "device": "cpu",
+  "limit": null,
+  "recordings": [
+    "4087_before",
+    "4087_after",
+    "4874_before",
+    "4874_after",
+    "5130_before",
+    "5130_after",
+    "6137_before",
+    "6137_after",
+    "8584_before",
+    "8584_after",
+    "9092_before",
+    "9092_after"
+  ],
+  "settings": {
+    "clip_len": 160,
+    "window_stride": 80,
+    "min_confidence": 0.65,
+    "time_base": "PPG clock: frame rows over the .PW file's span",
+    "clock_fps": [
+      29.117,
+      29.899
+    ],
+    "window_seconds": [
+      5.35,
+      5.5
+    ],
+    "training_window_seconds": 5.33
+  },
+  "caveats": [
+    "the six subjects were chosen for the highest cardiac signal quality: this is not a sample of MCD-rPPG",
+    "v2 trained on three of the subjects and validated on the other three (the groups), so none of its figures here is a held-out result",
+    "the reference is the dataset's finger PPG, resampled to one sample per frame",
+    "the capture gates read the AVI timestamps, which repeat the rate the container claims",
+    "the PPG clock gives each recording's average frame rate; one that lost frames runs faster between the losses, so its readings can sit slightly low, in the estimators and the reference alike"
+  ],
+  "analysis_sets": {
+    "primary": "windows kept by the reference's own gating, in recordings whose reference yields a reading",
+    "sensitivity": "every window with a finite reference reading"
+  },
+  "refused_captures": "count as not reporting and add no windows",
+  "groups": {
+    "all": {
+      "n_recordings": 12,
+      "n_reference_accepted": 12,
+      "n_reporting": 12,
+      "status_counts": {
+        "ok": 12
+      },
+      "capture_verdicts": {
+        "ACCEPT": 8,
+        "WARN": 4
+      },
+      "capture_gates": {
+        "framing": {
+          "ACCEPT": 12
+        },
+        "face": {
+          "ACCEPT": 11,
+          "WARN": 1
+        },
+        "rate": {
+          "ACCEPT": 9,
+          "WARN": 3
+        },
+        "motion": {
+          "ACCEPT": 12
+        }
+      },
+      "primary": {
+        "n_recordings": 12,
+        "n_windows_eligible": 762,
+        "n_windows_model_no_peak": 0,
+        "window": {
+          "n": 762,
+          "mae": 1.342617670394964,
+          "rmse": 3.196306320244163,
+          "mape": 1.5454647759290336,
+          "bias": -0.2275509179978517,
+          "loa_low": -6.480519711273222,
+          "loa_high": 6.025417875277518,
+          "r": 0.9830444035204281
+        },
+        "coverage": 1.0,
+        "recording": {
+          "n": 12,
+          "mae": 0.25148131083799186,
+          "rmse": 0.30096411755623315,
+          "mape": 0.2965587752056701,
+          "bias": -0.08325276448623953,
+          "loa_low": -0.6753310204523983,
+          "loa_high": 0.5088254914799193,
+          "r": 0.9999583430100721
+        },
+        "status_counts": {
+          "ok": 12
+        },
+        "mean_usable_fraction": 0.8930403797591299
+      },
+      "sensitivity": {
+        "n_recordings": 12,
+        "n_windows_eligible": 786,
+        "n_windows_model_no_peak": 0,
+        "window": {
+          "n": 786,
+          "mae": 1.4052160790349775,
+          "rmse": 3.4603234888400696,
+          "mape": 1.6097303140770736,
+          "bias": -0.2368521925667277,
+          "loa_low": -7.007488153268335,
+          "loa_high": 6.53378376813488,
+          "r": 0.9797372303057666
+        },
+        "coverage": 1.0,
+        "recording": {
+          "n": 12,
+          "mae": 0.25166794193351727,
+          "rmse": 0.31622472293978776,
+          "mape": 0.2904345342984305,
+          "bias": -0.12183563333983412,
+          "loa_low": -0.7192191989463934,
+          "loa_high": 0.47554793226672515,
+          "r": 0.9999471587873997
+        },
+        "status_counts": {
+          "ok": 12
+        },
+        "mean_usable_fraction": 0.8930403797591299
+      }
+    },
+    "outside_v2_training": {
+      "n_recordings": 6,
+      "n_reference_accepted": 6,
+      "n_reporting": 6,
+      "status_counts": {
+        "ok": 6
+      },
+      "capture_verdicts": {
+        "ACCEPT": 3,
+        "WARN": 3
+      },
+      "capture_gates": {
+        "framing": {
+          "ACCEPT": 6
+        },
+        "face": {
+          "ACCEPT": 5,
+          "WARN": 1
+        },
+        "rate": {
+          "ACCEPT": 4,
+          "WARN": 2
+        },
+        "motion": {
+          "ACCEPT": 6
+        }
+      },
+      "primary": {
+        "n_recordings": 6,
+        "n_windows_eligible": 385,
+        "n_windows_model_no_peak": 0,
+        "window": {
+          "n": 385,
+          "mae": 1.096298774416451,
+          "rmse": 3.127083179406413,
+          "mape": 1.2243092526064407,
+          "bias": -0.15190385450439617,
+          "loa_low": -6.281717156920757,
+          "loa_high": 5.977909447911965,
+          "r": 0.9883440596278235
+        },
+        "coverage": 1.0,
+        "recording": {
+          "n": 6,
+          "mae": 0.2997109258322948,
+          "rmse": 0.3581780569997022,
+          "mape": 0.3589055195550134,
+          "bias": -0.006658040931025511,
+          "loa_low": -0.7755593940103306,
+          "loa_high": 0.7622433121482796,
+          "r": 0.9999672620542086
+        },
+        "status_counts": {
+          "ok": 6
+        },
+        "mean_usable_fraction": 0.916045066045066
+      },
+      "sensitivity": {
+        "n_recordings": 6,
+        "n_windows_eligible": 394,
+        "n_windows_model_no_peak": 0,
+        "window": {
+          "n": 394,
+          "mae": 1.081469415532201,
+          "rmse": 3.0923049752026994,
+          "mape": 1.209707925084059,
+          "bias": -0.1525855709273379,
+          "loa_low": -6.213817086242868,
+          "loa_high": 5.9086459443881925,
+          "r": 0.9883742595078966
+        },
+        "coverage": 1.0,
+        "recording": {
+          "n": 6,
+          "mae": 0.2828544817270841,
+          "rmse": 0.35107196914668864,
+          "mape": 0.335585408906375,
+          "bias": -0.02351448503623625,
+          "loa_low": -0.775598731674792,
+          "loa_high": 0.7285697616023196,
+          "r": 0.999967350508217
+        },
+        "status_counts": {
+          "ok": 6
+        },
+        "mean_usable_fraction": 0.916045066045066
+      }
+    },
+    "inside_v2_training": {
+      "n_recordings": 6,
+      "n_reference_accepted": 6,
+      "n_reporting": 6,
+      "status_counts": {
+        "ok": 6
+      },
+      "capture_verdicts": {
+        "ACCEPT": 5,
+        "WARN": 1
+      },
+      "capture_gates": {
+        "framing": {
+          "ACCEPT": 6
+        },
+        "face": {
+          "ACCEPT": 6
+        },
+        "rate": {
+          "ACCEPT": 5,
+          "WARN": 1
+        },
+        "motion": {
+          "ACCEPT": 6
+        }
+      },
+      "primary": {
+        "n_recordings": 6,
+        "n_windows_eligible": 377,
+        "n_windows_model_no_peak": 0,
+        "window": {
+          "n": 377,
+          "mae": 1.5941634925480872,
+          "rmse": 3.265484277469046,
+          "mape": 1.873435270568817,
+          "bias": -0.3048032242179588,
+          "loa_low": -6.685678136892313,
+          "loa_high": 6.076071688456396,
+          "r": 0.9705846957881187
+        },
+        "coverage": 1.0,
+        "recording": {
+          "n": 6,
+          "mae": 0.20325169584368888,
+          "rmse": 0.22992885768585544,
+          "mape": 0.23421203085632689,
+          "bias": -0.15984748804145354,
+          "loa_low": -0.5147064065840165,
+          "loa_high": 0.19501143050110936,
+          "r": 0.9999877410352266
+        },
+        "status_counts": {
+          "ok": 6
+        },
+        "mean_usable_fraction": 0.8700356934731933
+      },
+      "sensitivity": {
+        "n_recordings": 6,
+        "n_windows_eligible": 392,
+        "n_windows_model_no_peak": 0,
+        "window": {
+          "n": 392,
+          "mae": 1.7306145112290947,
+          "rmse": 3.794421003048566,
+          "mape": 2.0117936336261755,
+          "bias": -0.32154874594917565,
+          "loa_low": -7.741331979875965,
+          "loa_high": 7.0982344879776145,
+          "r": 0.9600624716772399
+        },
+        "coverage": 1.0,
+        "recording": {
+          "n": 6,
+          "mae": 0.22048140213995046,
+          "rmse": 0.27702819942409757,
+          "mape": 0.24528365969048588,
+          "bias": -0.220156781643432,
+          "loa_low": -0.5811946218379705,
+          "loa_high": 0.14088105855110655,
+          "r": 0.9999750980982478
+        },
+        "status_counts": {
+          "ok": 6
+        },
+        "mean_usable_fraction": 0.8700356934731933
+      }
+    }
+  },
+  "claimed_rate": {
+    "rates": [
+      {
+        "recording": "4874_before",
+        "claimed_fps": 24.0,
+        "clock_fps": 29.485,
+        "off_pct": -18.6
+      },
+      {
+        "recording": "4874_after",
+        "claimed_fps": 29.9,
+        "clock_fps": 29.117,
+        "off_pct": 2.7
+      },
+      {
+        "recording": "9092_before",
+        "claimed_fps": 24.0,
+        "clock_fps": 29.66,
+        "off_pct": -19.1
+      },
+      {
+        "recording": "9092_after",
+        "claimed_fps": 24.0,
+        "clock_fps": 29.793,
+        "off_pct": -19.4
+      }
+    ],
+    "n_reference_accepted": 4,
+    "at_clock": {
+      "status_counts": {
+        "ok": 4
+      },
+      "capture": {
+        "n": 4,
+        "mae": 0.3783351774607624,
+        "rmse": 0.4249096564799,
+        "mape": 0.3659800767889847,
+        "bias": -0.3783351774607624,
+        "loa_low": -0.8160824138904461,
+        "loa_high": 0.05941205896892138,
+        "r": 0.999744492269298
+      }
+    },
+    "at_claimed_rate": {
+      "status_counts": {
+        "ok": 4
+      },
+      "capture": {
+        "n": 4,
+        "mae": 15.998649910957543,
+        "rmse": 17.95043339240535,
+        "mape": 15.118380097895766,
+        "bias": -14.922731662172009,
+        "loa_low": -37.5016298013244,
+        "loa_high": 7.656166476980381,
+        "r": 0.11101378754487438
+      }
+    }
+  },
+  "provenance": {
+    "command": [
+      "check_mcd_subset.py"
+    ],
+    "git": {
+      "commit": "e1c7032eeed7ca25997f3b3cf4114bd56ae60313",
+      "dirty": false,
+      "changed": []
+    },
+    "weights": {
+      "file": "phase_3_physnet_v2_baseline_best.zip",
+      "sha256": "f30fae250fb948e2aaece9aae5ec2d77fcc438d7ef1abbe54ae878a7eecee6b8",
+      "bytes": 3106459
+    },
+    "written_utc": "2026-11-11T07:07:51+00:00"
+  }
+}
