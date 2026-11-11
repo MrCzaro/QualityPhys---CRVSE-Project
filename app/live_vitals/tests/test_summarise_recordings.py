@@ -1,8 +1,10 @@
-"""The aggregates of the evaluations' per-recording files: what is counted, what is averaged,
-and which file is read. The rows are synthetic."""
+"""The aggregates of the evaluations' per-recording and per-window files: what is counted, what
+is averaged, and which files are read. The rows are synthetic."""
 import csv
 import json
 import math
+
+import pytest
 
 from app.live_vitals.scripts import summarise_recordings as sr
 from app.live_vitals.scripts.bench_outputs import file_sha256
@@ -90,4 +92,50 @@ def test_the_summary_is_written_beside_its_source_and_names_it(tmp_path):
 def test_a_subset_runs_rows_are_never_aggregated(tmp_path):
     write_rows(tmp_path / "recordings_hr_physnet_v2_limit3.csv", [ecg("01")])
     assert sr.main(["ecg-fitness", "--eval-dir", str(tmp_path)]) == 2
+    assert not list(tmp_path.glob("summary_*"))
+
+
+def window(recording, start, pred, task="T1", primary="True", ref=70.0):
+    return dict(recording=recording, task=task, start=str(start), ref_hr=str(ref),
+                pred_hr=str(pred), primary=primary)
+
+
+def test_a_shared_miss_is_both_estimators_close_together_and_far_off():
+    # Errors against 70 bpm: a/0 25 and 28 and a/160 26 and 29, shared misses in one recording;
+    # a/80 25 and 40, too far apart; b/0 25 and 2, POS right; b/80 2 and 1; d/0 22 and 18, close
+    # but POS within 20. b/160 has no POS reading, and c is not T1 primary.
+    model = [window("a", 0, 95), window("a", 80, 95), window("a", 160, 96), window("b", 0, 95),
+             window("b", 80, 72), window("b", 160, 75), window("d", 0, 92),
+             window("c", 0, 95, task="T2"), window("c", 80, 95, primary="False")]
+    cross = [window("a", 0, 98), window("a", 80, 110), window("a", 160, 99), window("b", 0, 72),
+             window("b", 80, 71), window("b", 160, "nan"), window("d", 0, 88),
+             window("c", 0, 98, task="T2"), window("c", 80, 98, primary="False")]
+    summary = sr.summarise_shared_misses(model, cross)
+    assert summary["windows"] == 6
+    assert summary["shared_misses"] == dict(windows=2, share=pytest.approx(2 / 6), recordings=1)
+    estimator = summary["estimators"]["estimator"]
+    cross_check = summary["estimators"]["cross_check"]
+    assert estimator["error_in_shared_misses"] == 25.5
+    assert cross_check["error_in_shared_misses"] == 28.5
+    assert estimator["bias"] == pytest.approx(125 / 6)
+    assert estimator["bias_without_shared_misses"] == pytest.approx(74 / 4)
+    assert cross_check["bias_without_shared_misses"] == pytest.approx(61 / 4)
+
+
+def test_the_shared_misses_summary_names_both_files(tmp_path):
+    files = [write_rows(tmp_path / "windows_hr_physnet_v2.csv",
+                        [window("a", 0, 95), window("a", 80, 72)]),
+             write_rows(tmp_path / "windows_hr_spectral.csv",
+                        [window("a", 0, 97), window("a", 80, 71)])]
+    assert sr.main(["ubfc-phys", "--eval-dir", str(tmp_path)]) == 0
+    summary = json.loads((tmp_path / "summary_shared_misses_hr_physnet_v2.json")
+                         .read_text(encoding="utf-8"))
+    assert summary["sources"] == [dict(file=path.name, rows=2, sha256=file_sha256(path))
+                                  for path in files]
+    assert "source" not in summary and summary["shared_misses"]["windows"] == 1
+
+
+def test_no_shared_misses_without_the_cross_checks_windows(tmp_path):
+    write_rows(tmp_path / "windows_hr_physnet_v2.csv", [window("a", 0, 95)])
+    assert sr.main(["ubfc-phys", "--eval-dir", str(tmp_path)]) == 2
     assert not list(tmp_path.glob("summary_*"))
