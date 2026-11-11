@@ -12,10 +12,10 @@ two Rice University sets used for evaluation only, Rice iPPG and MR-NIRP Indoor)
 
 | Dataset | Project role | Current app interpretation |
 | --- | --- | --- |
-| UBFC-rPPG | Training corpus; eight held-out subjects form the app's regression set | Clean still/seated evidence; the easiest corpus in the project. |
-| MCD-rPPG | Training corpus, with held-out subjects for evaluation | Still/seated evidence at rest and after exercise; the hardest of the training corpora. |
+| UBFC-rPPG | Training corpus; eight subjects of the architecture screen's validation split form the app's regression set, six of them in v2's training split | Clean still/seated evidence; the easiest corpus in the project. |
+| MCD-rPPG | Training corpus; a six-subject subset, three of them in v2's training split, is checked through the app | Still/seated evidence at rest and after exercise; the hardest of the training corpora. |
 | DLCN | Training corpus for low-light robustness | Night-time lighting evidence. Its licence sets the terms of trained weights. |
-| VitalVideos-Worldwide | Training corpus with a frozen 240/60 subject split; so far evaluated zero-shot only | Still/seated evidence across Fitzpatrick skin types, confounded with recording site. |
+| VitalVideos-Worldwide | Training corpus of the v3 candidate (the 240 training subjects of a frozen 240/60 split); v2, the default, is evaluated on it zero-shot | Still/seated evidence across Fitzpatrick skin types, confounded with recording site. |
 | UBFC-Phys | Held-out cross-dataset evaluation; never trained on | Still/seated evidence at rest and under speech and arithmetic stress tasks. |
 | PhysDrive | Zero-shot in-vehicle benchmark | Outside the app's scope; documents a failure mode. |
 | ECG-Fitness | Refusal benchmark only; never trained on | Tests whether the app declines or flags exercise captures. Not part of the still/seated support claim. |
@@ -66,6 +66,8 @@ The IEEE DataPort distribution carries its own DOI: 10.21227/5da0-7344.
 
 Affiliations: Sber AI Lab (Moscow), Samara State Medical University, ISP RAS
 Research Center for Trusted Artificial Intelligence.
+
+Licence on the Hugging Face release: **CC BY 4.0**.
 
 Distribution: https://huggingface.co/datasets/kyegorov/mcd_rppg
 Reference code: https://github.com/ksyegorov/mcd_rppg
@@ -123,8 +125,6 @@ earlier release, VitalVideos-Europe (arXiv:2306.11891), is a distinct dataset.
 
 Distribution: https://vitalvideos.org/
 
-## Dataset Roles
-
 ### Rice iPPG (HRVCam)
 
 > A. Pai, A. Veeraraghavan, A. Sabharwal. "HRVCam: robust camera-based measurement
@@ -153,6 +153,7 @@ which used an earlier twelve-subject version. This project makes no such compari
 
 Paper: https://openaccess.thecvf.com/content_cvpr_2018_workshops/w27/html/Nowara_SparsePPG_Towards_Driver_CVPR_2018_paper.html
 
+## Dataset Roles
 
 ### UBFC-rPPG
 
@@ -169,8 +170,10 @@ Project artifacts include:
 - `Data/processing_log_ubfc_rppg_ensemble.csv`
 - UBFC-rPPG rows in the live-compatible manifest and baseline summaries
 
-In Phase 3 it is a training corpus. Eight subjects are held out, and they form the
-app's regression set (`check_ubfc_regression`).
+In Phase 3 it is a training corpus. Eight subjects of the architecture screen's
+validation split form the app's regression set (`check_ubfc_regression`); six of them
+are in v2's training split, so the set catches drift rather than measuring held-out
+accuracy.
 
 ### UBFC-Phys
 
@@ -217,13 +220,14 @@ Project artifacts include:
 - `Data/processing_log_mcd_rppg_multicam.csv`
 - MCD-rPPG rows in the live-compatible manifest and baseline summaries
 
-In Phase 3 it is a training corpus, with held-out subjects for evaluation. Phase-3
-artifact: `Data/processing_log_mcd_phase3.csv`.
+In Phase 3 it is a training corpus. A six-subject subset, three of them in v2's training
+split, is checked through the app by `check_mcd_subset` (`Data/mcd_subset_eval/`).
+Phase-3 artifact: `Data/processing_log_mcd_phase3.csv`.
 
 ### ECG-Fitness
 
 In Phase 2, ECG-Fitness was used to stress-test exercise, high-motion, and high-HR
-behavior, and it exposed limitations of both learned and spectral approaches. NB13
+behavior, and it exposed limitations of both learned and spectral approaches. NB_P2_13
 excluded it from app-relevant selection because the intended demo scope is
 still/seated webcam rPPG.
 
@@ -352,13 +356,23 @@ Project artifact: `Data/processing_log_mrnirp_indoor_phase3.csv`.
 
 ## Derived Artifacts
 
-The `Data/` directory contains derived logs and audit CSV files, including:
+`Data/` commits these derived files:
 
-- per-dataset processing logs
-- ensemble processing logs
-- live-compatible window audit tables
-- live-compatible fine-tuning manifest
-- frozen baseline predictions and summaries
+- per-dataset processing logs, Phase 2 and Phase 3
+- the frozen splits, `phase3_split.csv` and `vitalvideos_split.csv`
+- each evaluation script's summaries, `Data/*/summary_*.json`: aggregates, each with the
+  command, commit and weights that produced it
+- `label_lag/label_lag_recordings.csv`, the per-recording label lags `check_label_lag`
+  measured
+
+Not committed: the other per-recording and per-window tables the evaluation scripts
+write beside their summaries, the HDF5 stores, the checkpoints, and the Phase-2
+ensemble outputs, audit tables, fine-tuning manifest and frozen baseline predictions.
+
+Of per-participant attributes, the committed files hold only MCD-rPPG's age, sex and
+BMI, in its processing logs, published with that dataset under CC BY 4.0. UBFC-Phys's
+gender column has been removed from its two processing logs; earlier commits still
+hold it.
 
 These artifacts are useful for reproducibility and review, but they should not
 be interpreted as raw dataset redistribution.
@@ -391,7 +405,7 @@ It does not automatically license:
 - raw PhysDrive data
 - raw VitalVideos data
 - raw Rice iPPG data
-- raw MR-NIRP data Indoor 
+- raw MR-NIRP Indoor data 
 - HDF5 corpora derived from restricted datasets
 - pretrained checkpoints from third parties
 - MediaPipe model assets

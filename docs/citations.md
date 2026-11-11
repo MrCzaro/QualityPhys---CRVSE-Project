@@ -1,8 +1,9 @@
 # Third-Party Attribution and Citations
 
-Attribution for the model architectures, reference implementations, and datasets used
-in the CRVSE research arc. Datasets are covered separately in `docs/data_sources.md`;
-this file covers code and published architectures.
+Attribution for the model architectures and reference implementations used in the
+CRVSE research arc. Dataset citations, which each dataset's terms require, are in
+`docs/data_sources.md` (Required Citations); this file covers code and published
+architectures.
 
 ## Redistribution status
 
