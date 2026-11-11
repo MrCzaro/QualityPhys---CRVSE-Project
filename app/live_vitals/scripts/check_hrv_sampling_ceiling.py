@@ -23,19 +23,29 @@ actually is at a rate where quantisation is negligible, so the PPG reference can
 be sanity-checked rather than trusted blindly.
 
 Usage:
-    python check_hrv_sampling_ceiling.py [--data-dir DIR] [--rates 60 30 25]
+    python -m app.live_vitals.scripts.check_hrv_sampling_ceiling
+        [--data-dir DIR] [--rates 60 30 25] [--out-dir DIR]
 
-No frames are decoded and nothing is written.
+No frames are decoded. The figures are written to Data/mcd_hrv_eval/summary_sampling_ceiling.json;
+a run over other rates writes under a name that lists them.
 """
 import argparse
 import json
+import sys
 from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import butter, filtfilt, find_peaks, welch
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from app.live_vitals.scripts.bench_outputs import provenance, subset_suffix  # noqa: E402
+
 DEFAULT_DATA_DIR = Path(r"D:\QualityPhys\demo_data\mcd_rppg_subset")
+DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "mcd_hrv_eval"
 SUBJECTS = ["4087", "4874", "5130", "6137", "8584", "9092"]
 STATES = ["before", "after"]
 DEFAULT_RATES = [100.0, 60.0, 30.0, 29.9, 25.0, 20.0, 15.0]
@@ -181,12 +191,49 @@ def quantisation_excess_ms(reference_rmssd_ms, fs):
     return np.sqrt(r * r + q * q) - r
 
 
-def main():
+def spread(values):
+    values = np.asarray(values, dtype=float)
+    return dict(median=float(np.nanmedian(values)), min=float(np.nanmin(values)),
+                max=float(np.nanmax(values)))
+
+
+def sampling_cost(records, reference, rate, sub_sample):
+    """What resampling every recording to `rate` does to its HRV, as medians over the
+    recordings: the RMSSD and SDNN read, their absolute errors against the 100 Hz reference,
+    the RMSSD error as a share of the reference's median RMSSD, and the heart-rate error.
+    Nearest-sample beats also carry the error that rounding alone predicts."""
+    rmssd, sdnn, hr_err = [], [], []
+    for name, wave, duration in records:
+        grid = np.arange(0.0, duration, 1.0 / rate)
+        source = np.arange(len(wave)) / REFERENCE_HZ
+        low = np.interp(grid, source, wave)
+        got = hrv(beat_times(low, rate, sub_sample))
+        want = reference[name]
+        rmssd.append((got[0], want[0]))
+        sdnn.append((got[1], want[1]))
+        hr_err.append(got[2] - want[2])
+    got_r = np.array([g for g, _ in rmssd], dtype=float)
+    want_r = np.array([w for _, w in rmssd], dtype=float)
+    got_s = np.array([g for g, _ in sdnn], dtype=float)
+    want_s = np.array([w for _, w in sdnn], dtype=float)
+    err_r = float(np.nanmedian(np.abs(got_r - want_r)))
+    cost = dict(rmssd_ms=float(np.nanmedian(got_r)), rmssd_error_ms=err_r,
+                rmssd_error_share=err_r / float(np.nanmedian(want_r)),
+                sdnn_ms=float(np.nanmedian(got_s)),
+                sdnn_error_ms=float(np.nanmedian(np.abs(got_s - want_s))),
+                hr_error_bpm=float(np.nanmedian(np.abs(np.array(hr_err, dtype=float)))))
+    if not sub_sample:
+        cost["predicted_error_ms"] = float(np.nanmedian(quantisation_excess_ms(want_r, rate)))
+    return cost
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     parser.add_argument("--rates", type=float, nargs="+", default=DEFAULT_RATES)
-    args = parser.parse_args()
+    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    args = parser.parse_args(argv)
 
     print("Beat timing is the whole of HRV, so this measures what sampling rate")
     print("alone costs. No model is involved; the same contact PPG is simply")
@@ -213,6 +260,8 @@ def main():
         print("No recordings found. Pass --data-dir pointing at mcd_rppg_subset.")
         return 2
     print(f"{len(records)} recordings, {len(ecg_rows)} with ECG\n")
+    summary = dict(check="hrv-sampling-ceiling", data_dir=str(args.data_dir),
+                   recordings=len(records), with_ecg=len(ecg_rows), ecg=None)
 
     if ecg_rows:
         e_rmssd = np.array([r[0] for r in ecg_rows], dtype=float)
@@ -223,6 +272,7 @@ def main():
               f"range {np.nanmin(e_rmssd):.1f} - {np.nanmax(e_rmssd):.1f}")
         print(f"  SDNN  median {np.nanmedian(e_sdnn):6.1f} ms   "
               f"range {np.nanmin(e_sdnn):.1f} - {np.nanmax(e_sdnn):.1f}\n")
+        summary["ecg"] = dict(rmssd_ms=spread(e_rmssd), sdnn_ms=spread(e_sdnn))
 
     reference = {}
     for name, wave, _ in records:
@@ -233,36 +283,25 @@ def main():
     print(f"100 Hz contact PPG reference (sub-sample refined): "
           f"RMSSD median {np.nanmedian(ref_rmssd):.1f} ms, "
           f"SDNN median {np.nanmedian(ref_sdnn):.1f} ms\n")
+    summary["reference"] = dict(rate_hz=REFERENCE_HZ, rmssd_ms=float(np.nanmedian(ref_rmssd)),
+                                sdnn_ms=float(np.nanmedian(ref_sdnn)))
 
+    summary["beat_times"] = {}
     for sub_sample in (False, True):
         label = "parabolic sub-sample" if sub_sample else "nearest sample"
         print(f"--- beat time from the {label} ---")
         print(f"{'rate':>8} {'RMSSD':>8} {'err':>8} {'err %':>7} "
               f"{'SDNN':>8} {'err':>8} {'predicted':>10} {'HR err':>7}")
+        costs = {}
         for rate in args.rates:
-            rmssd, sdnn, hr_err = [], [], []
-            for name, wave, duration in records:
-                grid = np.arange(0.0, duration, 1.0 / rate)
-                source = np.arange(len(wave)) / REFERENCE_HZ
-                low = np.interp(grid, source, wave)
-                got = hrv(beat_times(low, rate, sub_sample))
-                want = reference[name]
-                rmssd.append((got[0], want[0]))
-                sdnn.append((got[1], want[1]))
-                hr_err.append(got[2] - want[2])
-            got_r = np.array([g for g, _ in rmssd], dtype=float)
-            want_r = np.array([w for _, w in rmssd], dtype=float)
-            got_s = np.array([g for g, _ in sdnn], dtype=float)
-            want_s = np.array([w for _, w in sdnn], dtype=float)
-            err_r = np.nanmedian(np.abs(got_r - want_r))
-            predicted = (float(np.nanmedian(quantisation_excess_ms(want_r, rate)))
-                         if not sub_sample else float("nan"))
-            print(f"{rate:7.1f}H {np.nanmedian(got_r):8.1f} {err_r:8.1f} "
-                  f"{100 * err_r / np.nanmedian(want_r):6.0f}% "
-                  f"{np.nanmedian(got_s):8.1f} "
-                  f"{np.nanmedian(np.abs(got_s - want_s)):8.1f} "
-                  f"{predicted:10.1f} "
-                  f"{np.nanmedian(np.abs(np.array(hr_err, dtype=float))):7.2f}")
+            cost = costs[f"{rate:g}"] = sampling_cost(records, reference, rate, sub_sample)
+            print(f"{rate:7.1f}H {cost['rmssd_ms']:8.1f} {cost['rmssd_error_ms']:8.1f} "
+                  f"{100 * cost['rmssd_error_share']:6.0f}% "
+                  f"{cost['sdnn_ms']:8.1f} "
+                  f"{cost['sdnn_error_ms']:8.1f} "
+                  f"{cost.get('predicted_error_ms', float('nan')):10.1f} "
+                  f"{cost['hr_error_bpm']:7.2f}")
+        summary["beat_times"]["sub_sample" if sub_sample else "nearest_sample"] = costs
         print()
 
     print("Read the 30 Hz row against the ECG RMSSD above. If the error there is a")
@@ -270,6 +309,14 @@ def main():
     print("how good the reconstruction is, and the 'predicted' column says how much")
     print("of that error pure rounding of beat times to the nearest frame explains: its")
     print("own RMSSD added in quadrature to the true value, set against the 'err' column.")
+
+    summary["provenance"] = provenance(None)
+    rates = "-".join(f"{rate:g}" for rate in args.rates)
+    suffix = subset_suffix(("rates", rates, "-".join(f"{rate:g}" for rate in DEFAULT_RATES)))
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    out = args.out_dir / f"summary_sampling_ceiling{suffix}.json"
+    out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(f"\nwritten: {out}")
     return 0
 
 

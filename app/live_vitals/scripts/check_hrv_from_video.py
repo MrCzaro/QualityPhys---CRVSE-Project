@@ -1,7 +1,7 @@
 """Can beat-to-beat timing be recovered from video, not just an average heart rate?
 
 Test 1 established that 30 fps is not the obstacle: resampling a contact PPG to
-30 Hz costs 2% of RMSSD as long as beat positions are interpolated sub-sample.
+30 Hz costs 3% of RMSSD as long as beat positions are interpolated sub-sample.
 This asks the next question, which is whether the *reconstructed* pulse carries
 beat timing at all, or only the right average rate.
 
@@ -24,14 +24,19 @@ near them, how far off it is, and whether the resulting RMSSD survives.
 
 Usage:
     python -m app.live_vitals.scripts.check_hrv_from_video
-        [--cache-dir DIR] [--recordings 4087_before ...] [--no-cache]
+        [--cache-dir DIR] [--recordings 4087_before ...] [--no-cache] [--out-dir DIR]
 
 Runs the model over every cached recording, which takes a few minutes the first
-time; reconstructions are then cached beside the crops. Nothing else is written.
+time; reconstructions are then cached beside the crops, and reused unless --no-cache
+is given. The figures are written to Data/mcd_hrv_eval/summary_from_video.json, with
+how many reconstructions were reused; a run over some recordings writes under a name
+that says so.
 """
 import argparse
+import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import torch
@@ -45,10 +50,12 @@ from app.live_vitals.config import (CLIP_LEN, WINDOW_STRIDE, PHYSNET_CKPT,
 from app.live_vitals.models.architectures.physnet import PhysNet
 from app.live_vitals.preprocess.frames import clip_to_tensor
 from app.live_vitals.signal.spectral import METHODS, rgb_trace
+from app.live_vitals.scripts.bench_outputs import provenance, subset_suffix
 from app.live_vitals.scripts.check_hrv_sampling_ceiling import (
     bandpass, beat_times, hrv)
 
 DEFAULT_CACHE = Path(r"D:\QualityPhys\demo_data\mcd_rppg_subset\.crop_cache")
+DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "mcd_hrv_eval"
 MATCH_TOLERANCE_S = 0.15
 # Still below half a beat interval, and for the same reason: a wider window lets the alignment
 # slip by a whole beat. The median distance between paired beats discriminates better than
@@ -193,10 +200,15 @@ def is_recording_cache(path):
     except (OSError, ValueError):
         return False
 
-    
+
+def reconstruction_path(path):
+    """Where a recording's reconstructions are cached: beside its crops."""
+    return path.with_name(path.stem + "_bvp.npz")
+
+
 def reconstructions(path, cache=True):
     """Returns (traces, reference, fps) for one cached recording."""
-    store = path.with_name(path.stem + "_bvp.npz")
+    store = reconstruction_path(path)
     with np.load(path) as z:
         clip, ppg, fps = z["clip"], z["ppg"], float(z["fps"])
 
@@ -222,14 +234,15 @@ def reconstructions(path, cache=True):
     return traces, reference, fps
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--recordings", nargs="+", default=None)
     parser.add_argument("--no-cache", action="store_true",
                         help="recompute reconstructions instead of reusing them")
-    args = parser.parse_args()
+    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    args = parser.parse_args(argv)
 
     paths = sorted(p for p in args.cache_dir.glob("*.npz") if is_recording_cache(p))
 
@@ -239,6 +252,8 @@ def main():
     if not paths:
         print(f"No cached recordings in {args.cache_dir}.")
         return 2
+    # Counted before any is read: a reconstruction this run computes is cached as it goes.
+    reused = sum(not args.no_cache and reconstruction_path(p).exists() for p in paths)
 
     print("Heart rate needs one frequency to be right. Beat timing needs every")
     print("peak in the right place. This measures the second thing.\n")
@@ -298,6 +313,7 @@ def main():
 
     print(f"{'method':>9} {'match rate':>11} {'|dt| ms':>9} "
           f"{'RMSSD err':>10} {'SDNN err':>9} {'gap ms':>8} {'margin':>7}")
+    methods_summary = {}
     for name, rows in summary.items():
         rate = np.nanmedian([r[0] for r in rows])
         timing = np.nanmedian([r[1] for r in rows])
@@ -307,6 +323,10 @@ def main():
         margin = np.nanmin([r[5] for r in rows])
         print(f"{name:>9} {rate:10.0%} {timing:9.1f} {rmssd:10.1f} {sdnn:9.1f} "
               f"{gap:8.1f} {margin:7.0f}")
+        methods_summary[name] = dict(
+            recordings=len(rows), match_rate=float(rate), timing_ms=float(timing),
+            rmssd_error_ms=float(rmssd), sdnn_error_ms=float(sdnn), gap_ms=float(gap),
+            margin_ms=float(margin))
     print("\n`gap` is the median distance between paired beats at the chosen offset, and")
     print("`margin` how much worse, in ms, the best alignment 0.25 s away fits. A few ms means")
     print("a second alignment fits as well, and that offset is not to be trusted.")
@@ -316,6 +336,23 @@ def main():
     print("error means the beats are found but jittered, which inflates RMSSD")
     print("specifically -- the quantity is built from successive differences, so it")
     print("amplifies exactly the noise a smooth average would hide.")
+
+    figures = dict(
+        check="hrv-from-video", cache_dir=str(args.cache_dir),
+        recordings=[p.stem for p in paths],
+        reconstructions=dict(reused=reused, computed=len(paths) - reused),
+        settings=dict(clip_len=CLIP_LEN, window_stride=WINDOW_STRIDE,
+                      match_tolerance_s=MATCH_TOLERANCE_S, max_lag_s=MAX_LAG_S,
+                      anchor_half_width_s=ANCHOR_HALF_WIDTH_S,
+                      min_slip_margin_s=MIN_SLIP_MARGIN_S),
+        # Medians over the recordings, except the margin, which is the least.
+        methods=methods_summary,
+        provenance=provenance(SimpleNamespace(checkpoint=PHYSNET_CKPT)))
+    suffix = subset_suffix(("recordings", len(paths) if args.recordings else None, None))
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    out = args.out_dir / f"summary_from_video{suffix}.json"
+    out.write_text(json.dumps(figures, indent=2), encoding="utf-8")
+    print(f"\nwritten: {out}")
     return 0
 
 
