@@ -1,0 +1,119 @@
+{
+  "dataset": "VitalVideos-WW",
+  "recordings": 300,
+  "reported_statuses": [
+    "ok",
+    "degraded_capture",
+    "unstable"
+  ],
+  "by_status": {
+    "degraded_capture": {
+      "recordings": 31,
+      "reported": 31,
+      "reported_share": 1.0,
+      "with_reference": 29,
+      "mean_abs_error": 0.9782987972785717
+    },
+    "insufficient_quality": {
+      "recordings": 56,
+      "reported": 0,
+      "reported_share": 0.0,
+      "with_reference": 0,
+      "mean_abs_error": NaN
+    },
+    "ok": {
+      "recordings": 213,
+      "reported": 213,
+      "reported_share": 1.0,
+      "with_reference": 211,
+      "mean_abs_error": 0.37513268933923627
+    }
+  },
+  "by_fitzpatrick": {
+    "1": {
+      "recordings": 10,
+      "reported": 10,
+      "reported_share": 1.0,
+      "with_reference": 10,
+      "mean_abs_error": 0.4918363988060932
+    },
+    "2": {
+      "recordings": 82,
+      "reported": 82,
+      "reported_share": 1.0,
+      "with_reference": 79,
+      "mean_abs_error": 0.40876894326906404
+    },
+    "3": {
+      "recordings": 20,
+      "reported": 20,
+      "reported_share": 1.0,
+      "with_reference": 19,
+      "mean_abs_error": 0.292072588166318
+    },
+    "4": {
+      "recordings": 75,
+      "reported": 73,
+      "reported_share": 0.9733333333333334,
+      "with_reference": 73,
+      "mean_abs_error": 0.3331818522585465
+    },
+    "5": {
+      "recordings": 56,
+      "reported": 43,
+      "reported_share": 0.7678571428571429,
+      "with_reference": 43,
+      "mean_abs_error": 0.6990886303475802
+    },
+    "6": {
+      "recordings": 57,
+      "reported": 16,
+      "reported_share": 0.2807017543859649,
+      "with_reference": 16,
+      "mean_abs_error": 0.6487554106475351
+    }
+  },
+  "by_site": {
+    "CH*": {
+      "recordings": 100,
+      "reported": 51,
+      "reported_share": 0.51,
+      "with_reference": 51,
+      "mean_abs_error": 0.7753571202996329
+    },
+    "CRC/SCH/BET": {
+      "recordings": 100,
+      "reported": 94,
+      "reported_share": 0.94,
+      "with_reference": 93,
+      "mean_abs_error": 0.31557818343763683
+    },
+    "MOL/RING": {
+      "recordings": 100,
+      "reported": 99,
+      "reported_share": 0.99,
+      "with_reference": 96,
+      "mean_abs_error": 0.40241331642370765
+    }
+  },
+  "source": {
+    "file": "recordings_hr_spectral.csv",
+    "rows": 300,
+    "sha256": "747a112afa73476611da00274bdb9eb6aff8fd53dbcd528f8e15abc2b4fb634c"
+  },
+  "provenance": {
+    "command": [
+      "summarise_recordings.py",
+      "vitalvideos",
+      "--estimator",
+      "hr_spectral"
+    ],
+    "git": {
+      "commit": "60f704e955b654a611a89d60ccd25465909e0cec",
+      "dirty": false,
+      "changed": []
+    },
+    "weights": null,
+    "written_utc": "2026-11-11T16:02:43+00:00"
+  }
+}

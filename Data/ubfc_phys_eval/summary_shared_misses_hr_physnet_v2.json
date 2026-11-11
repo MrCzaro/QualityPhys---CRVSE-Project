@@ -1,0 +1,50 @@
+{
+  "dataset": "UBFC-Phys",
+  "task": "T1",
+  "set": "primary",
+  "cross_check": "hr_spectral",
+  "rule": "within 5 bpm of each other, each more than 20 bpm off",
+  "windows": 3474,
+  "shared_misses": {
+    "windows": 256,
+    "share": 0.0736902705814623,
+    "recordings": 22
+  },
+  "estimators": {
+    "estimator": {
+      "bias": 4.4641606865203345,
+      "bias_without_shared_misses": 2.462568399846371,
+      "error_in_shared_misses": 29.62480122760164
+    },
+    "cross_check": {
+      "bias": 2.790970540320719,
+      "bias_without_shared_misses": 0.6605902300032277,
+      "error_in_shared_misses": 29.570516784858555
+    }
+  },
+  "sources": [
+    {
+      "file": "windows_hr_physnet_v2.csv",
+      "rows": 13104,
+      "sha256": "8e88f63002b309cbec84d38e0637316f4c0de9e355ae18f65e6bb0de9e002269"
+    },
+    {
+      "file": "windows_hr_spectral.csv",
+      "rows": 13104,
+      "sha256": "399e3f63d580265c62a2dccaa2e707b6a461f59e5935e05f3f7af6c71d2c11dd"
+    }
+  ],
+  "provenance": {
+    "command": [
+      "summarise_recordings.py",
+      "ubfc-phys"
+    ],
+    "git": {
+      "commit": "60f704e955b654a611a89d60ccd25465909e0cec",
+      "dirty": false,
+      "changed": []
+    },
+    "weights": null,
+    "written_utc": "2026-11-11T16:02:51+00:00"
+  }
+}
