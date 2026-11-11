@@ -211,10 +211,11 @@ def test_a_capture_too_short_to_read(client, video):
     assert payload["message"] == f"100 frames, need {config.CLIP_LEN}"
 
 
-def test_no_face_is_an_error_not_a_reading(client, video):
+def test_no_face_is_a_refusal_not_an_error(client, video):
     payload = analyze(client, video("noface_avi"))
-    # The message names the capture, not the temporary file in the server's user folder.
-    assert payload == dict(ok=False, message="RuntimeError: no face detected in the capture")
+    assert payload["ok"] and payload["status"] == "no_face"
+    assert payload["value"] is None and payload["quality"] is None
+    assert "spectral" not in payload and "breathing" not in payload
 
 
 def test_an_unknown_model_is_refused(client, video):
@@ -224,7 +225,7 @@ def test_an_unknown_model_is_refused(client, video):
 
 def test_the_upload_never_outlives_the_request(client, web, video, monkeypatch):
     """The capture is written to a temporary file only so it can be decoded, and that
-    file is removed under every outcome, a reading and an error alike."""
+    file is removed under every outcome, a reading and a refusal alike."""
     made = record_captures(web, monkeypatch)
     analyze(client, video("still_avi"))
     analyze(client, video("noface_avi"))
@@ -280,6 +281,72 @@ def test_the_neural_estimators_run_end_to_end(client, video, name):
                                  "insufficient_quality", "no_estimate"}
     assert payload["n_total"] == WINDOWS_IN_480_FRAMES
     assert len(payload["window_hr"]) == len(payload["window_start"])
+
+
+def test_the_menu_offers_only_models_with_weights(client, video, monkeypatch):
+    from app.live_vitals.estimators.hr_physnet import HRPhysNetV3
+    monkeypatch.setattr(HRPhysNetV3, "is_available", lambda self: False)
+    page = client.get("/").text
+    assert 'value="hr_physnet_v3"' not in page and 'value="hr_spectral"' in page
+    payload = analyze(client, video("short_avi"), model="hr_physnet_v3")
+    assert payload == dict(ok=False, message="model 'hr_physnet_v3' has no weights installed")
+
+
+# ------------------------------------------------------- server switches --
+
+def test_the_switches_are_parsed_and_an_unknown_one_stops(web, monkeypatch, capsys):
+    monkeypatch.setattr(web, "RR_ENABLED", web.RR_ENABLED)
+    monkeypatch.setattr(web, "DEBUG_REPORT", web.DEBUG_REPORT)
+    args = web.parse_args(["--rr", "--debug"])
+    assert (args.https, args.rr, args.debug) == (False, True, True)
+    web.configure(args)
+    assert web.RR_ENABLED is True and web.DEBUG_REPORT is True
+    web.configure(web.parse_args([]))
+    assert web.RR_ENABLED is False and web.DEBUG_REPORT == config.DEBUG_REPORT
+    with pytest.raises(SystemExit):
+        web.parse_args(["--htps"])
+    assert "unrecognized arguments: --htps" in capsys.readouterr().err
+
+
+# --------------------------------------------- the server keeps answering --
+
+def slowly(seconds, real):
+    """Wraps real so that it first waits, as a long analysis or detection would."""
+    def wrapped(*args, **kwargs):
+        time.sleep(seconds)
+        return real(*args, **kwargs)
+
+    return wrapped
+
+
+@pytest.mark.parametrize("route", ["/api/analyze", "/api/framing"])
+def test_the_server_answers_while_a_request_is_working(web, video, monkeypatch, route):
+    """The working handlers run in a worker thread. On the event loop, a capture being
+    analysed held up every other request, the page's own included, until it finished."""
+    import asyncio
+    import httpx
+    monkeypatch.setattr(web, "crops_from_video", slowly(1.5, web.crops_from_video))
+    monkeypatch.setattr(web, "stable_box", slowly(1.5, web.stable_box))
+    if route == "/api/analyze":
+        files = {"video": ("capture.avi", Path(video("short_avi")).read_bytes(), MIME[".avi"])}
+        data = {"model": "hr_spectral"}
+    else:
+        files, data = {"frame": ("frame.jpg", jpeg(synth.Scene().frame(0)), "image/jpeg")}, None
+
+    async def scenario():
+        transport = httpx.ASGITransport(app=web.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as ac:
+            start = time.perf_counter()
+            working = asyncio.create_task(ac.post(route, files=files, data=data))
+            await asyncio.sleep(0.3)
+            models = await ac.get("/api/models")
+            answered = time.perf_counter() - start
+            await working
+            return models.status_code, answered, time.perf_counter() - start
+
+    status, answered, finished = asyncio.run(scenario())
+    assert status == 200 and finished >= 1.5
+    assert answered < 1.0  # while the other request was still working
 
 
 # ---------------------------------------------------------- body limits --

@@ -29,8 +29,8 @@ def rgb_trace(frames_u8, roi_fraction=SPECTRAL_ROI_FRACTION):
     Which part of the crop is used matters far more than its resolution.
     CROP_PADDING leaves the outer crop full of hair, shoulders and background
     whose brightness changes are not pulsatile, and averaging them in only adds
-    noise. Measured across the eight held-out UBFC subjects, CHROM window MAE
-    falls from 2.68 bpm over the whole crop to 1.29 bpm over the central 35%.
+    noise. Measured across the eight UBFC-rPPG regression subjects, CHROM window
+    MAE falls from 2.68 bpm over the whole crop to 1.29 bpm over the central 35%.
     """
     frames = np.asarray(frames_u8)
     height, width = frames.shape[1], frames.shape[2]
@@ -125,7 +125,7 @@ def green(rgb, fps):
     """Bandpassed mean green channel, inverted so systole reads as a rising edge.
 
     Kept for comparison rather than for use. It carries no specular rejection, so
-    it follows illumination as readily as blood volume: on the held-out UBFC
+    it follows illumination as readily as blood volume: on the UBFC-rPPG regression
     subjects it averages 8.8 bpm window MAE against CHROM's 1.3, and on one
     subject it locks onto a non-cardiac component 73 bpm away from the truth.
     """

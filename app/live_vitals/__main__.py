@@ -5,6 +5,9 @@ Usage:
     python -m app.live_vitals analyze <video> [--model NAME] [--rr]
     python -m app.live_vitals camera [--seconds 60] [--model NAME] [--device 0]
 
+camera is a diagnostic, not the measured path: it captures through OpenCV rather than the
+browser, and its face checks see only the frames before the capture starts.
+
 With --rr, analyze also reads the breathing rate from the torso below the face: research
 code, experimental, with no clinical interpretation.
 """
@@ -114,8 +117,22 @@ def cmd_analyze(args):
     if not estimator.is_available():
         print(f"ERROR: checkpoint missing for {args.model}")
         return 2
+    if not Path(args.video).is_file():
+        print(f"ERROR: no such file: {args.video}")
+        return 2
     torso = TorsoStream() if args.rr else None
-    clip, fps, quality = crops_from_video(args.video, torso=torso)
+    try:
+        clip, fps, quality = crops_from_video(args.video, torso=torso)
+    except FileNotFoundError:
+        print(f"ERROR: cannot read {args.video} as a video")
+        return 2
+    except RuntimeError as exc:
+        # No face in the video is a refusal and is reported as one; anything else is an error.
+        if not str(exc).startswith("no face detected"):
+            raise
+        print("\n  no reading: no face was found in the video")
+        disclaim()
+        return 1
     # Breathing keeps its own gates, so it is reported however heart rate fares.
     breathing = breathing_reading(torso, quality) if torso is not None else None
     if quality.verdict == "REJECT" and not args.force:
@@ -139,10 +156,21 @@ def cmd_camera(args):
         print(f"\r  capturing {elapsed:5.1f}/{total:.0f}s "
               f"[{'#' * bar}{'-' * (30 - bar)}]", end="", flush=True)
 
-    print(f"Sit still, facing the camera, head filling about a third of the frame.")
-    with Camera(index=args.device) as camera:
-        clip, fps, quality = crops_from_camera(camera, args.seconds,
-                                               on_progress=progress)
+    print("Diagnostic capture: OpenCV reads the camera, and the face checks see only the "
+          "frames before the capture starts. The browser page is the measured path.")
+    print("Sit still, facing the camera, head filling about a third of the frame.")
+    try:
+        with Camera(index=args.device) as camera:
+            clip, fps, quality = crops_from_camera(camera, args.seconds,
+                                                   on_progress=progress)
+    except RuntimeError as exc:
+        print()
+        if str(exc).startswith("no face detected"):
+            print(f"\n  no reading: {exc}")
+            disclaim()
+            return 1
+        print(f"ERROR: {exc}")
+        return 2
     print()
     if quality.verdict == "REJECT" and not args.force:
         return report(None, quality, args.model, f"camera {args.device}")
@@ -171,7 +199,11 @@ def main():
                            help="also read the breathing rate from the torso below the face "
                                 "(experimental)")
 
-    p_camera = sub.add_parser("camera", help="capture from a webcam and estimate")
+    p_camera = sub.add_parser(
+        "camera", help="capture from a webcam and estimate (a diagnostic)",
+        description="A diagnostic, not the measured path: the capture goes through OpenCV "
+                    "rather than the browser, and the face checks see only the frames "
+                    "before it starts.")
     p_camera.add_argument("--seconds", type=float, default=60.0)
     p_camera.add_argument("--device", type=int, default=0)
     p_camera.add_argument("--model", default=registry.DEFAULT_ESTIMATOR,

@@ -86,7 +86,7 @@ measurement, not taste:
 | Usable fraction | Below 0.25 surviving, no value is reported |
 | Acquisition rate | Below 20 fps refused outright; below 27 fps flagged; above 33 fps flagged, since each window then spans less time than in training |
 | Framing | A face box clamped by more than 2% of its side is refused |
-| Face found | The face is looked for in 12 frames spread over the capture: found in 9 or fewer, the capture is refused; in 10 or 11, flagged |
+| Face found | The face is looked for in 12 frames spread over the capture: found in 9 or fewer, the capture is refused; in 10 or 11, flagged. The command line's `camera`, a diagnostic, looks only at 12 frames before it starts |
 | Face in the box | Less than half the face inside the frozen face box in any of those frames is refused; more than 5% of it outside is flagged |
 | Second face | A second face at least half as wide as the subject's is flagged |
 | Frame aspect | A frame outside 1.20-1.90 width to height is flagged as off-distribution |
@@ -305,7 +305,7 @@ HTTPS is needed for camera access from a phone on the LAN; certificates are read
 `app/live_hr_demo/certs/`. With `--https` the server listens on every network interface
 and asks for no login, so run it only on a network you trust.
 
-A command line exists for recorded video and direct webcam capture:
+A command line exists for recorded video, with a diagnostic for direct webcam capture:
 
 ```powershell
 .\venv\Scripts\python.exe -m app.live_vitals models
@@ -317,6 +317,9 @@ A command line exists for recorded video and direct webcam capture:
 `--rr` switches the experimental breathing reading on: on the page, where it combines with
 `--https`, and for `analyze`. `camera` does not take it. Without it, the page and every
 payload are as they were before the switch existed.
+
+`camera` is a diagnostic rather than the measured path: it captures through OpenCV, not the
+browser, and its face checks look only at the frames before the capture starts.
 
 ## Verification
 

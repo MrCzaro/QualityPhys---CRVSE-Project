@@ -26,7 +26,6 @@ PHYSNET_CKPT = CKPT_DIR / "phase_3_physnet_v2_baseline_best.zip"
 # v3 candidate: NB_P3_31 arm A (v2's corpora plus VitalVideos-240), seed 42, its last
 # epoch with BatchNorm re-estimated. Registered beside v2; v2 stays the default.
 PHYSNET_V3_CKPT = CKPT_DIR / "phase_3_physnet_v3_A_seed42_last_bn.zip"
-RHYTHMFORMER_CKPT = CKPT_DIR / "phase_3_rhythmformer_best.zip"
 
 #  capture-quality gates (app-side; not part of the training contract) 
 MAX_BOX_SIDE_LOST = 0.02  # reject if the padded box is clamped by more than this
@@ -80,9 +79,9 @@ MAD_FLOOR_BPM = 1.0   # never reject inside this band, however tight the cluster
 MIN_USABLE_WINDOWS = 3    # fewer surviving windows than this is not a reading
 MIN_USABLE_FRACTION = 0.50  # a low surviving fraction is itself a motion signal
 # IQR spread tracks genuine within-capture HR variation more than error (r~0.48 against
-# MAE on the 8 held-out subjects), so 10 produced false alarms on three good captures
-# including the second-most-accurate. Kept only as a wide backstop; usable_fraction is
-# the reliable instability signal.
+# MAE on the 8 UBFC-rPPG regression subjects, 6 of them trained on), so 10 produced false
+# alarms on three good captures including the second-most-accurate. Kept only as a wide
+# backstop; usable_fraction is the reliable instability signal.
 MAX_HR_SPREAD_BPM = 25.0
 
 # Confidence lobe half-width floor. The lobe is otherwise fps/N Hz -- the Rayleigh
@@ -94,8 +93,8 @@ MAX_HR_SPREAD_BPM = 25.0
 # to 30 s windows. Flooring the lobe at a bandwidth the heart rate genuinely occupies
 # holds the kept fraction at 0.51 across all five lengths. 0.15 Hz is about 9 bpm,
 # and sits below fps/N for any capture the rate gate accepts at CLIP_LEN, so it does
-# not engage at the production window: per-window confidence over the eight held-out
-# UBFC subjects is unchanged to the last bit.
+# not engage at the production window: per-window confidence over the eight UBFC-rPPG
+# regression subjects is unchanged to the last bit.
 CONFIDENCE_FLOOR_HZ = 0.15
 
 # Acquisition rate gates. The 2026-07-21 sweep found good tracking needs 28-30 Hz
@@ -133,14 +132,14 @@ SPECTRAL_FILTER_ORDER = 4 # Butterworth order for the cardiac bandpass
 # Fraction of the face crop, measured from its centre, averaged into the RGB
 # trace. CROP_PADDING leaves the outer crop full of hair, shoulders and
 # background whose brightness changes are not pulsatile. Swept on the eight
-# held-out UBFC subjects (2026-09-01): CHROM window MAE 2.68 bpm over the whole
+# UBFC-rPPG regression subjects (2026-09-01): CHROM window MAE 2.68 bpm over the whole
 # crop, 1.38 at 0.45, 1.29 at 0.35, 1.26 at 0.30, then 1.44 at 0.25 as the
 # region starts to miss skin. 0.35 sits on the flat part of that curve, so it
 # tolerates a face that is not perfectly centred in its box.
 SPECTRAL_ROI_FRACTION = 0.35
 # POS is the default rather than CHROM. CHROM wins narrowly on UBFC (1.29 bpm
-# window MAE against 1.35) but loses badly on the six held-out MCD-rPPG subjects,
-# where it is refused on 9 of 12 recordings to POS's 5 and carries 24.9 bpm window
+# window MAE against 1.35) but lost badly on the six MCD-rPPG subset subjects in a
+# run of 2026-08-29, refused on 9 of 12 recordings to POS's 5 and at 24.9 bpm window
 # RMSE against 18.4. POS is also the classical method Egorov et al. (ACMMM 2025)
 # benchmark on this corpus, at 3.80 bpm MAE on the frontal camera.
 

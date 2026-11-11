@@ -12,7 +12,9 @@ Run:
     python -m app.live_vitals.web.app             # this machine only, plain HTTP
     python -m app.live_vitals.web.app --https     # on the LAN, for phone testing
     python -m app.live_vitals.web.app --rr        # with the experimental breathing tile
+    python -m app.live_vitals.web.app --debug     # a capture report in this terminal
 """
+import argparse
 import json
 import logging
 import sys
@@ -54,10 +56,14 @@ DISCLAIMER = ("Research demo, not a medical device. Not validated for diagnosis 
 SPECTRAL_NAME = "hr_spectral"
 # Respiratory rate (capture/torso.py) is research code behind a switch that is off by
 # default: without --rr the page, its requests and every payload are as they were before.
-RR_ENABLED = "--rr" in sys.argv
-# MediaPipe detectors are not safe to call concurrently, and FastHTML runs sync
-# handlers in a threadpool, so one shared detector is guarded by a lock. Loading
-# a checkpoint costs a few hundred milliseconds, so estimators are cached too.
+# main() sets the switches (parse_args); importing this module reads none.
+RR_ENABLED = False
+DEBUG_REPORT = config.DEBUG_REPORT
+# FastHTML runs a sync handler in a threadpool and awaits an async one on the event
+# loop, so the handlers that do real work are sync: as async ones they held up every
+# other request until a capture's analysis finished. MediaPipe detectors are not safe
+# to call concurrently, so one shared detector is guarded by a lock. Loading a
+# checkpoint costs a few hundred milliseconds, so estimators are cached too.
 _LANDMARKER = None
 _LANDMARKER_LOCK = threading.Lock()
 _ESTIMATORS = {}
@@ -69,6 +75,11 @@ def landmarker():
     if _LANDMARKER is None:
         _LANDMARKER = make_landmarker()
     return _LANDMARKER
+
+
+def installed(name):
+    """Whether a registered estimator's weights are present; the classical one has none."""
+    return registry.get_estimator(name).is_available()
 
 
 def estimator(name):
@@ -417,7 +428,7 @@ _FRAMING_FAILURE = None
 
 
 @rt("/api/framing", methods=["POST"])
-async def api_framing(frame: UploadFile):
+def api_framing(frame: UploadFile):
     """Classifies framing from a single preview frame.
 
     Used for live guidance before a capture starts. The frame is decoded in
@@ -425,7 +436,7 @@ async def api_framing(frame: UploadFile):
     """
     global _FRAMING_FAILURE
     try:
-        raw = np.frombuffer(await frame.read(), dtype=np.uint8)
+        raw = np.frombuffer(frame.file.read(), dtype=np.uint8)
         bgr = cv2.imdecode(raw, cv2.IMREAD_COLOR)
         if bgr is None:
             return dict(ok=False, message="could not decode frame")
@@ -467,7 +478,7 @@ async def api_framing(frame: UploadFile):
 
 
 @rt("/api/analyze", methods=["POST"])
-async def api_analyze(video: UploadFile, model: str = None, client: str = None):
+def api_analyze(video: UploadFile, model: str = None, client: str = None):
     """Analyses one uploaded capture and returns a vital-sign reading.
 
     The upload is copied to a temporary file only because video decoding needs a
@@ -478,6 +489,8 @@ async def api_analyze(video: UploadFile, model: str = None, client: str = None):
     name = model or registry.DEFAULT_ESTIMATOR
     if name not in registry.available():
         return dict(ok=False, message=f"unknown model {name!r}")
+    if not installed(name):
+        return dict(ok=False, message=f"model {name!r} has no weights installed")
 
     suffix = Path(video.filename or "capture.mp4").suffix or ".mp4"
     handle = tempfile.NamedTemporaryFile(prefix=CAPTURE_PREFIX, suffix=suffix, delete=False)
@@ -485,16 +498,24 @@ async def api_analyze(video: UploadFile, model: str = None, client: str = None):
     size = 0
     try:
         # A piece at a time: read in one go, the capture would sit in memory as well.
-        while chunk := await video.read(MB):
+        while chunk := video.file.read(MB):
             handle.write(chunk)
             size += len(chunk)
         handle.close()
-        await video.close()
+        video.file.close()
 
         torso = TorsoStream() if RR_ENABLED else None
-        with _LANDMARKER_LOCK:
-            clip, fps, quality = crops_from_video(temp_path, landmarker(),
-                                                  max_frames=MAX_CAPTURE_FRAMES, torso=torso)
+        try:
+            with _LANDMARKER_LOCK:
+                clip, fps, quality = crops_from_video(temp_path, landmarker(),
+                                                      max_frames=MAX_CAPTURE_FRAMES,
+                                                      torso=torso)
+        except RuntimeError as exc:
+            # A capture with no face in it is a refusal, not an error; anything else is.
+            if not str(exc).startswith("no face detected"):
+                raise
+            return dict(ok=True, model=name, quality=None, status="no_face", value=None,
+                        disclaimer=DISCLAIMER)
 
         payload = dict(ok=True, model=name, quality=quality_payload(quality),
                        disclaimer=DISCLAIMER)
@@ -545,7 +566,7 @@ async def api_analyze(video: UploadFile, model: str = None, client: str = None):
             spectral=cross_check_payload(cross),
             waveform=([round(float(x), 4) for x in result.waveform]
                       if result.waveform is not None else []))
-        if config.DEBUG_REPORT or "--debug" in sys.argv:
+        if DEBUG_REPORT:
             print_capture_report(payload, client)
         return payload
     except Exception as exc:
@@ -573,8 +594,7 @@ def index():
     options = [
         fh.Option(f"{name} ({registry.get_estimator(name).vital})",
                   value=name, selected=(name == registry.DEFAULT_ESTIMATOR))
-        for name in registry.available()]
-    spectral_installed = SPECTRAL_NAME in registry.available()
+        for name in registry.available() if installed(name)]
 
     # Only what the app measures is shown: variability could not be recovered from these
     # captures. Respiratory rate is research code behind the --rr switch, off by default,
@@ -680,9 +700,6 @@ def index():
                          cls="text-2xl tabular-nums text-muted-foreground"),
                     Span("bpm", cls=TextPresets.muted_sm),
                     cls="items-baseline space-x-2"),
-        None if spectral_installed else
-        P("Not yet ported from the Phase-2 app, so there is no independent "
-          "estimate to compare against.", cls=TextPresets.muted_sm),
         header=card_heading("Measurement quality", "how far to trust this reading",
                             chip("quality-chip", "idle")),
         cls=(*PANEL, "col-span-3"))
@@ -764,10 +781,33 @@ def index():
         cls=("space-y-4", ContainerT.xl))
 
 
+def parse_args(argv=None):
+    """Reads the server's switches. An unknown one stops with a usage line rather than
+    being ignored."""
+    parser = argparse.ArgumentParser(prog="python -m app.live_vitals.web.app",
+                                     description="The CRVSE live vitals research demo.")
+    parser.add_argument("--https", action="store_true",
+                        help="serve HTTPS on the LAN, for a phone (needs the certificates)")
+    parser.add_argument("--rr", action="store_true",
+                        help="show the experimental breathing tile")
+    parser.add_argument("--debug", action="store_true",
+                        help="print a capture report to this terminal after every analysis")
+    return parser.parse_args(argv)
+
+
+def configure(args):
+    """Sets the switches the handlers read."""
+    global RR_ENABLED, DEBUG_REPORT
+    RR_ENABLED = args.rr
+    DEBUG_REPORT = config.DEBUG_REPORT or args.debug
+
+
 def main():
     """Runs the server, over HTTPS when certificates are available and requested."""
     import uvicorn
 
+    args = parse_args()
+    configure(args)
     # This server's own messages - refused uploads, failed analyses with their
     # tracebacks - go to the terminal alongside uvicorn's.
     logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -777,7 +817,7 @@ def main():
         log.info("removed %d capture file(s) an earlier run left in %s",
                  removed, tempfile.gettempdir())
 
-    use_https = "--https" in sys.argv
+    use_https = args.https
     key = CERT_DIR / "qualityphys-local-key.pem"
     crt = CERT_DIR / "qualityphys-local.pem"
 

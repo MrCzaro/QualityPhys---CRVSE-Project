@@ -12,7 +12,7 @@ ESTIMATORS = {
     HRPhysNetV3.name: HRPhysNetV3,
     HRSpectral.name: HRSpectral,
 }
-# v2 stays the default until the app-level battery decides between v2 and v3.
+# The app-level battery (NB_P3_32) kept v2 as the default over v3.
 DEFAULT_ESTIMATOR = HRPhysNet.name
 
 
