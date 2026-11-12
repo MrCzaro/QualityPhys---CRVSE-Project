@@ -1,0 +1,52 @@
+# The test suite on a clean Linux machine: the app's code, its tests, the claims check and the
+# browser tests. No dataset and no trained weights are fetched; the face model is, by checksum.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Google's float16/1 face landmarker, the file the app was validated with.
+      FACE_MODEL_URL: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+      FACE_MODEL_SHA256: 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+      FACE_MODEL_PATH: app/live_hr_demo/models/mediapipe/face_landmarker.task
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      # Libraries the wheels load but do not bundle: OpenCV's full build opens libGL, and
+      # MediaPipe's sounddevice opens PortAudio.
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libportaudio2
+      # The CPU build first: the pin in requirements.txt then accepts it, and PyPI's CUDA
+      # build is never downloaded.
+      - name: Install CPU torch
+        run: python -m pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Install the app's and the tests' requirements
+        run: python -m pip install -r requirements-dev.txt
+      - name: Install Chromium for the browser tests
+        run: python -m playwright install --with-deps chromium
+      - name: Fetch the face model and check its SHA-256
+        run: |
+          mkdir -p "$(dirname "$FACE_MODEL_PATH")"
+          curl --fail --silent --show-error --location "$FACE_MODEL_URL" --output "$FACE_MODEL_PATH"
+          echo "$FACE_MODEL_SHA256  $FACE_MODEL_PATH" | sha256sum --check
+      - name: Tests
+        run: python -m pytest
