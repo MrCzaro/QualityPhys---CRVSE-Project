@@ -93,9 +93,7 @@ README = "README.md"
 CARD = "docs/model_card.md"
 
 # The stretches the coverage scan reads: (document, first heading, the heading after the last).
-# Card 1, the Phase-2 model's, is not read yet.
-SCANNED = [(README, None, None),
-           (CARD, "## Card 2 — PhysNet v2", None)]
+SCANNED = [(README, None, None), (CARD, None, None)]
 
 # Committed results.
 UBFC_PHYS = "Data/ubfc_phys_eval/summary_hr_physnet_v2.json"
@@ -139,6 +137,14 @@ SCREEN_PHYSFORMER = "NB_P3_09_HR_PhysFormer_Training.ipynb"
 SCREEN_RHYTHMMAMBA = "NB_P3_10_HR_RhythmMamba_Training.ipynb"
 SCREEN_EFFICIENTPHYS = "NB_P3_11_HR_EfficientPhys_Training.ipynb"
 SCREEN_TYRPPG = "NB_P3_12_HR_TYrPPG_Training.ipynb"
+
+# The frozen Phase-2 app: its model spec and the model in it Card 1 describes, the aggregate of
+# its audit's window file, and the notebook that evaluated the model on its test set.
+PHASE2_SPEC = "app/live_hr_demo/configs/model_specs.yaml"
+PHASE2_MODEL = "crvse_physformer_multichannel_v1"
+PHASE2_AUDIT = "Data/phase2_audit/summary_audit.json"
+ROUND_4 = ("CRVSE Phase B - Ensemble rPPG - CRVSETransformer family (Round 4) part 2 - "
+           "multichannel (3ch).ipynb")
 
 
 def best_shared(notebook, run=None):
@@ -365,6 +371,73 @@ def thinned(estimator, rate, *keys):
             node = node[key]
         return node
     return computed(pick)
+
+
+def spec(*keys):
+    """A value of the Phase-2 model's spec, the YAML its frozen app loads."""
+    def pick(repo):
+        import yaml
+
+        models = yaml.safe_load((repo / PHASE2_SPEC).read_text(encoding="utf-8"))["models"]
+        node = next(model for model in models if model["name"] == PHASE2_MODEL)
+        for key in keys:
+            node = node[key]
+        return node
+    return computed(pick)
+
+
+def round_4(pattern):
+    """A figure of CRVSEPhysFormer's full evaluation on the test set, as the Round 4 notebook
+    printed it; the pattern picks it out of that evaluation's lines."""
+    return printed(ROUND_4, r"FULL EVALUATION - CRVSEPhysFormer - multichannel"
+                   r"(?:(?!FULL EVALUATION)[\s\S])*?" + pattern)
+
+
+STORED, SOURCE_RATE = "stored_reference", "training_buffer_source_fps"
+AT_30, AT_20 = "training_buffer_sim_30fps @ 30 Hz", "training_buffer_sim_20fps @ 20 Hz"
+
+
+def audited(*keys):
+    """A figure of the Phase-2 audit's aggregate."""
+    return summary(PHASE2_AUDIT, *keys)
+
+
+def tracked(scope, mode, key, split="test"):
+    """How closely one mode tracked the reference in the Phase-2 audit, over the windows every
+    mode read: 'all' four datasets, or the three 'still' ones."""
+    return audited("tracking", split, scope, "modes", mode, key)
+
+
+def corrected(correction, key):
+    """The error on held-out test subjects at 20 Hz under one correction."""
+    return audited("calibration", "training_buffer_sim_20fps", "splits", "test", correction, key)
+
+
+def worse(key):
+    """How much larger, in percent, the linear correction leaves an error than no correction."""
+    return derived(lambda linear, none: 100 * (linear / none - 1), corrected("linear", key),
+                   corrected("none", key))
+
+
+def slope_error():
+    """The standard error of the still test windows' slope, from their r and their count."""
+    return derived(lambda slope, r, n: slope * math.sqrt((1 / r ** 2 - 1) / (n - 2)),
+                   tracked("still", STORED, "slope"), tracked("still", STORED, "pearson_r"),
+                   tracked("still", STORED, "n"))
+
+
+def unbiased(mode):
+    """The heart rate at which the line fitted on training subjects meets the reference."""
+    return derived(lambda intercept, slope: intercept / (1 - slope),
+                   audited("calibration", mode, "fit", "intercept"),
+                   audited("calibration", mode, "fit", "slope"))
+
+
+def error_at(mode, heart_rate=65):
+    """The fitted line's systematic error at one true heart rate."""
+    return derived(lambda intercept, slope: intercept + (slope - 1) * heart_rate,
+                   audited("calibration", mode, "fit", "intercept"),
+                   audited("calibration", mode, "fit", "slope"))
 
 
 def _json(repo, path):
@@ -735,6 +808,7 @@ README_CLAIMS = [
           summary(BREATHING_DEV, "recordings")),
 
     # Research arc.
+    claim(README, "a correct slope at {38%} worse MAE", worse("mae")),
     claim(README, "validation bias is {+0.40} bpm on DLCN and {+0.45} on\nMCD-rPPG",
           v2_validation("DLCN", "bias"), v2_validation("MCD", "bias")),
 
@@ -746,6 +820,82 @@ README_CLAIMS = [
     claim(README, "frozen {240}/{60} split",
           counted(VITALVIDEOS_SPLIT, {"split": "train"}),
           counted(VITALVIDEOS_SPLIT, {"split": "val"})),
+]
+
+CARD_1 = [
+    # Input contract, architecture and training reference: the frozen app's model spec.
+    claim(CARD, "input shape: {3} x {240}\nchannels: POS, CHROM, GREEN\nwindow: {8} seconds\n"
+                "normalization: per-window z-score\ntarget_frames: {240}\noutput clamp: {40} to "
+                "{180} bpm",
+          spec("input", "in_channels"), spec("input", "target_frames"),
+          spec("input", "window_seconds"), spec("input", "target_frames"),
+          spec("output", "clamp_min"), spec("output", "clamp_max")),
+    claim(CARD, "bandpass filtering from {0.7} Hz to {3.5} Hz\n- latest {8}-second model window "
+                "resampled to {240} frames",
+          spec("preprocessing", "bandpass_low_hz"), spec("preprocessing", "bandpass_high_hz"),
+          spec("input", "window_seconds"), spec("input", "target_frames")),
+    claim(CARD, "cnn_channels: {16}\nfreq_channels: {64}\nd_model: {80}\nn_heads: {4}\n"
+                "n_layers: {4}\ndim_feedforward: {256}\ndropout: {0.11331939348791525}\n"
+                "hr_min: {40.0}\nhr_max: {180.0}\nmax_positional_length: {300}",
+          *(spec("architecture_params", key) for key in (
+              "cnn_channels", "freq_channels", "d_model", "n_heads", "n_layers",
+              "dim_feedforward", "dropout", "hr_min", "hr_max", "max_positional_length"))),
+    claim(CARD, "best_n_epochs: {50}\nbest_val_mae: {6.900240182876587}",
+          spec("training_reference", "best_n_epochs"),
+          spec("training_reference", "best_val_mae")),
+
+    # Evaluation summary: the Round 4 notebook's test set.
+    claim(CARD, "| Window MAE | {6.68} bpm |\n| Subject MAE | {3.37} bpm |",
+          round_4(r"Window-level \(n=\d+ windows\):\nMAE : ([\d.]+)"),
+          round_4(r"Subject-level metrics \(n=\d+ subjects\):\nMAE : ([\d.]+)")),
+    claim(CARD, "| MCD-rPPG | {4.35} bpm |\n| UBFC-rPPG | {3.20} bpm |\n"
+                "| UBFC-Phys | {8.70} bpm |\n| ECG-Fitness | {20.33} bpm |",
+          *(round_4(rf"\n{name} +\d+ +([\d.]+)")
+            for name in ("mcd_rppg", "ubfc_rppg", "ubfc_phys", "ecg_fitness"))),
+
+    # Tracking evidence and acquisition rate: the Phase-2 audit.
+    claim(CARD, "A slope near {1.0} means the model\nfollows the reference",
+          defined("what a slope of one means")),
+    claim(CARD, "| All four datasets | {96} | {0.419} | {0.506} | {12.91} bpm |\n"
+                "| App-relevant three | {48} | {0.904} | {0.906} | {5.08} bpm |",
+          audited("tracking", "test", "all", "windows"),
+          *(tracked("all", STORED, key) for key in ("slope", "pearson_r", "model_mae")),
+          audited("tracking", "test", "still", "windows"),
+          *(tracked("still", STORED, key) for key in ("slope", "pearson_r", "model_mae"))),
+    claim(CARD, "the app-relevant test split here is {48} windows, so the slope estimate carries "
+                "a\n  standard error of roughly {0.06}",
+          audited("tracking", "test", "still", "windows"), slope_error()),
+    claim(CARD, "a larger all-splits run of {360} windows",
+          audited("tracking", "all", "still", "windows")),
+    claim(CARD, "| Source FPS (~30 Hz) | {0.870} | {0.900} | {5.25} bpm |\n"
+                "| 30 Hz | {0.868} | {0.899} | {5.13} bpm |\n"
+                "| 20 Hz | {0.635} | {0.749} | {8.40} bpm |",
+          *(tracked("still", mode, key) for mode in (SOURCE_RATE, AT_30, AT_20)
+            for key in ("slope", "pearson_r", "model_mae"))),
+    claim(CARD, "Tracking falls between 30 Hz and 20 Hz (slope {0.868} to {0.635})",
+          tracked("still", AT_30, "slope"), tracked("still", AT_20, "slope")),
+
+    # Limitations.
+    claim(CARD, "low sampling rates are incompatible with the {0.7}-{3.5} Hz bandpass contract",
+          spec("preprocessing", "bandpass_low_hz"), spec("preprocessing", "bandpass_high_hz")),
+    claim(CARD, "output clamping to {40}-{180} bpm does not make the model clinically safe",
+          spec("output", "clamp_min"), spec("output", "clamp_max")),
+    claim(CARD, "At an acquisition rate near 20 Hz the measured slope is about {0.635}.",
+          tracked("still", AT_20, "slope")),
+    claim(CARD, "measured slope at 20 Hz is {0.635}, not 0", tracked("still", AT_20, "slope")),
+    claim(CARD, "| none | {8.40} | {+4.38} | {19.05} | {0.635} |\n"
+                "| offset | {8.21} | {-0.02} | {16.33} | {0.635} |\n"
+                "| linear | {11.57} | {-0.52} | {26.61} | {1.080} |",
+          *(corrected(correction, key) for correction in ("none", "offset", "linear")
+            for key in ("mae", "bias", "p90", "slope"))),
+    claim(CARD, "costs roughly {38} percent more\nMAE and {40} percent worse p90",
+          worse("mae"), worse("p90")),
+    claim(CARD, "the model is unbiased near {92} to {98} bpm",
+          unbiased("training_buffer_source_fps"), unbiased("training_buffer_sim_20fps")),
+    claim(CARD, "For a user with a true HR of\n{65} bpm the systematic error is about {+5.9} bpm "
+                "at source FPS and {+13.6} bpm at\n20 Hz.",
+          defined("an example heart rate"), error_at("training_buffer_source_fps"),
+          error_at("training_buffer_sim_20fps")),
 ]
 
 CARD_2 = [
@@ -1377,7 +1527,7 @@ CARD_3 = [
           torso("MIN_SECONDS"), torso("READ_SECONDS")),
 ]
 
-CLAIMS = README_CLAIMS + CARD_2 + CARD_3
+CLAIMS = README_CLAIMS + CARD_1 + CARD_2 + CARD_3
 
 LICENCE = "a licence's version, not a figure"
 
@@ -1392,9 +1542,6 @@ EXEMPT = [
     exempt(README, "CC BY 4.0 (Hugging Face release)", LICENCE),
     exempt(README, "CC BY-NC-SA 4.0 (Kaggle release)", LICENCE),
     exempt(README, "**Model weights** — CC BY-NC-SA 4.0, non-commercial", LICENCE),
-    exempt(README, "a correct slope at 38% worse MAE",
-           "a Phase-2 figure from Card 1's calibration table, which these checks do not read "
-           "yet"),
     exempt(CARD, "arXiv:1709.00962", "an arXiv identifier, not a figure"),
     exempt(CARD, "weights licence: CC BY-NC-SA 4.0", LICENCE),
     exempt(CARD, "published separately under **CC BY-NC-SA 4.0**", LICENCE),

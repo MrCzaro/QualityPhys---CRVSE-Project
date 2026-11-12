@@ -134,14 +134,14 @@ and EfficientPhys.
 The 2026-07 training/preprocessing audit identified the multichannel PhysFormer
 as the strongest app checkpoint candidate from the ensemble experiments.
 
-Reported held-out test performance from the audit:
+Held-out test performance, as the multichannel Round 4 notebook printed it:
 
 | Metric | Value |
 | --- | ---: |
 | Window MAE | 6.68 bpm |
 | Subject MAE | 3.37 bpm |
 
-Per-dataset window MAE from the same audit:
+Per-dataset window MAE from the same evaluation:
 
 | Dataset | Window MAE |
 | --- | ---: |
@@ -170,7 +170,7 @@ Measured on held-out test subjects with training-style preprocessing
 | Dataset scope | Windows | Slope | Pearson r | MAE |
 | --- | ---: | ---: | ---: | ---: |
 | All four datasets | 96 | 0.419 | 0.506 | 12.91 bpm |
-| App-relevant three | 48 | 0.904 | 0.906 | 5.05 bpm |
+| App-relevant three | 48 | 0.904 | 0.906 | 5.08 bpm |
 
 App-relevant means MCD-rPPG, UBFC-rPPG, and UBFC-Phys, which is the still/seated
 scope the live demo actually targets.
@@ -205,17 +205,10 @@ app-relevant datasets and training-style local-buffer preprocessing:
 | Source FPS (~30 Hz) | 0.870 | 0.900 | 5.25 bpm |
 | 30 Hz | 0.868 | 0.899 | 5.13 bpm |
 | 20 Hz | 0.635 | 0.749 | 8.40 bpm |
-| 15 Hz | 0.629 | 0.747 | 8.77 bpm |
-| 10 Hz | 0.681 | 0.794 | 7.74 bpm |
-| 7.5 Hz | 0.589 | 0.389 | 17.37 bpm |
 
-Two practical points:
-
-- the degradation is a **step** between 30 Hz and 20 Hz, then roughly flat from
-  20 Hz down to 10 Hz; acquisition work below 30 Hz buys little
-- 7.5 Hz fails by noise amplification rather than by flattening, because the
-  3.5 Hz bandpass cutoff reaches 0.933 of the Nyquist frequency there and the
-  order-4 Butterworth becomes close to degenerate
+Tracking falls between 30 Hz and 20 Hz (slope 0.868 to 0.635), so acquisition work
+below 30 Hz buys little. Rates below 20 Hz were measured once, in a run whose window
+file was not kept, so they are not reported here.
 
 ### Later Checkpoint Adoption Work
 
@@ -278,9 +271,8 @@ prediction is approximately:
 ```
 
 At an acquisition rate near 20 Hz the measured slope is about 0.635. For a seated
-user with a true HR near 63 bpm this predicts roughly 72 bpm. Four live runs in
-one session produced 78.0 to 78.9 bpm while spectral consensus reported 60 to
-67.5 bpm, which is consistent in direction and approximate magnitude.
+user with a true HR near 63 bpm this predicts roughly 72 bpm. Live runs by one
+person in one session read above spectral consensus, in the direction this predicts.
 
 Practical consequences:
 
