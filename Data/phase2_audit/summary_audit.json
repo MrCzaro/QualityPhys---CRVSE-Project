@@ -1,0 +1,685 @@
+{
+  "dataset": "Phase-2 audit windows",
+  "still_datasets": [
+    "mcd_rppg",
+    "ubfc_phys",
+    "ubfc_rppg"
+  ],
+  "tracking": {
+    "test": {
+      "all": {
+        "windows": 96,
+        "modes": {
+          "current_live_compact": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 87.74587329228719,
+            "pred_std": 13.268159190962825,
+            "std_ratio": 0.6457916213837889,
+            "slope": 0.022544207652078464,
+            "pearson_r": 0.03490941490348113,
+            "model_mae": 16.687692125638325,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": false
+          },
+          "full_recomputed": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 88.70773943265279,
+            "pred_std": 17.006005285819842,
+            "std_ratio": 0.8277211306200744,
+            "slope": 0.418973824124345,
+            "pearson_r": 0.5061775139296943,
+            "model_mae": 12.895511269569397,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": true
+          },
+          "stored_reference": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 88.72372957070668,
+            "pred_std": 17.01128134189571,
+            "std_ratio": 0.8279779283234111,
+            "slope": 0.4187335532821352,
+            "pearson_r": 0.50573033284841,
+            "model_mae": 12.910314083099365,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_20fps @ 20 Hz": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 92.4202477534612,
+            "pred_std": 13.188827124661703,
+            "std_ratio": 0.6419303484681592,
+            "slope": 0.3140222962204174,
+            "pearson_r": 0.48918437486211697,
+            "model_mae": 13.611170848210653,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_22fps @ 22 Hz": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 95.59235326449077,
+            "pred_std": 16.569015773606267,
+            "std_ratio": 0.8064518526774092,
+            "slope": 0.23198820590386884,
+            "pearson_r": 0.28766528979215744,
+            "model_mae": 17.440646529197693,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": false
+          },
+          "training_buffer_sim_24fps @ 24 Hz": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 95.21886054674785,
+            "pred_std": 14.48031500490008,
+            "std_ratio": 0.7047900142418957,
+            "slope": 0.2598736460675707,
+            "pearson_r": 0.368724926313127,
+            "model_mae": 15.915298819541931,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": false
+          },
+          "training_buffer_sim_26fps @ 26 Hz": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 95.01765382289886,
+            "pred_std": 16.689499460123074,
+            "std_ratio": 0.8123160689674112,
+            "slope": 0.28970808682924737,
+            "pearson_r": 0.3566445351715305,
+            "model_mae": 15.312280257542929,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_28fps @ 28 Hz": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 91.45893514156342,
+            "pred_std": 14.383925712904988,
+            "std_ratio": 0.7000985271813589,
+            "slope": 0.39525063156507595,
+            "pearson_r": 0.5645642951948202,
+            "model_mae": 11.917323430379232,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_30fps @ 30 Hz": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 88.44255717595418,
+            "pred_std": 15.104144551228604,
+            "std_ratio": 0.7351532235154933,
+            "slope": 0.3899661693614641,
+            "pearson_r": 0.5304556341284217,
+            "model_mae": 12.397951245307922,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": true
+          },
+          "training_buffer_source_fps": {
+            "n": 96,
+            "target_mean": 95.99670890967052,
+            "target_std": 20.545573450662133,
+            "pred_mean": 88.38521651426952,
+            "pred_std": 15.1133524803042,
+            "std_ratio": 0.7356013944608168,
+            "slope": 0.39169664023444317,
+            "pearson_r": 0.5324849071575648,
+            "model_mae": 12.458877881368002,
+            "baseline_mae": 15.885299608111382,
+            "beats_baseline": true
+          }
+        }
+      },
+      "still": {
+        "windows": 48,
+        "modes": {
+          "current_live_compact": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 92.23319435119629,
+            "pred_std": 15.69837445404338,
+            "std_ratio": 1.0046841908563418,
+            "slope": 0.25539632318675926,
+            "pearson_r": 0.2542055757531849,
+            "model_mae": 10.793939669926962,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": true
+          },
+          "full_recomputed": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 87.64563123385112,
+            "pred_std": 15.569600061342234,
+            "std_ratio": 0.9964427263077213,
+            "slope": 0.9032533600134488,
+            "pearson_r": 0.9064779501782483,
+            "model_mae": 5.052016735076904,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": true
+          },
+          "stored_reference": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 87.67760904630025,
+            "pred_std": 15.5832870949786,
+            "std_ratio": 0.9973186861948059,
+            "slope": 0.9036398137733658,
+            "pearson_r": 0.9060692698149828,
+            "model_mae": 5.0816264152526855,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_20fps @ 20 Hz": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 91.08297165234883,
+            "pred_std": 13.240062062312917,
+            "std_ratio": 0.8473540415859062,
+            "slope": 0.6346282261205455,
+            "pearson_r": 0.7489528520248467,
+            "model_mae": 8.404795010884603,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_22fps @ 22 Hz": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 98.2863741715749,
+            "pred_std": 18.58943836822723,
+            "std_ratio": 1.1897101129885306,
+            "slope": 0.5700662237650758,
+            "pearson_r": 0.47916397241768366,
+            "model_mae": 15.371310869852701,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": false
+          },
+          "training_buffer_sim_24fps @ 24 Hz": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 96.41628193855286,
+            "pred_std": 15.201319882800211,
+            "std_ratio": 0.9728730711010563,
+            "slope": 0.5558995251542377,
+            "pearson_r": 0.5713998482094832,
+            "model_mae": 13.066072940826416,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": false
+          },
+          "training_buffer_sim_26fps @ 26 Hz": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 96.0294881661733,
+            "pred_std": 18.960674086513098,
+            "std_ratio": 1.2134689205220675,
+            "slope": 0.6506838970742929,
+            "pearson_r": 0.5362180160282563,
+            "model_mae": 13.013770898183187,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": false
+          },
+          "training_buffer_sim_28fps @ 28 Hz": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 89.63492353757222,
+            "pred_std": 14.36378467617829,
+            "std_ratio": 0.919271446051151,
+            "slope": 0.8048320449527687,
+            "pearson_r": 0.8755107628002897,
+            "model_mae": 6.238096872965495,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_30fps @ 30 Hz": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 87.57834053039551,
+            "pred_std": 15.084732089495214,
+            "std_ratio": 0.9654115397735125,
+            "slope": 0.8681897184538347,
+            "pearson_r": 0.8992949459227647,
+            "model_mae": 5.130254824956258,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": true
+          },
+          "training_buffer_source_fps": {
+            "n": 48,
+            "target_mean": 86.70537400245667,
+            "target_std": 15.625183114171312,
+            "pred_mean": 87.46365920702617,
+            "pred_std": 15.096384614559796,
+            "std_ratio": 0.966157292637939,
+            "slope": 0.8698092068776492,
+            "pearson_r": 0.9002770185616186,
+            "model_mae": 5.252108097076416,
+            "baseline_mae": 12.953703115383783,
+            "beats_baseline": true
+          }
+        }
+      }
+    },
+    "all": {
+      "all": {
+        "windows": 480,
+        "modes": {
+          "current_live_compact": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 88.59540145397186,
+            "pred_std": 13.416201315155261,
+            "std_ratio": 0.6326685084764992,
+            "slope": 0.20742639332228677,
+            "pearson_r": 0.32785951970611127,
+            "model_mae": 15.337585520744323,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          },
+          "full_recomputed": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 90.82287397384644,
+            "pred_std": 19.234870179255807,
+            "std_ratio": 0.9070597810202906,
+            "slope": 0.7160664455106596,
+            "pearson_r": 0.789436882214317,
+            "model_mae": 8.314460674921671,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          },
+          "stored_reference": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 90.81268519560496,
+            "pred_std": 19.242463908265915,
+            "std_ratio": 0.9074178788971593,
+            "slope": 0.7164767077529804,
+            "pearson_r": 0.7895774641599071,
+            "model_mae": 8.317143877347311,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_20fps @ 20 Hz": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 93.07780373096466,
+            "pred_std": 14.915453089841012,
+            "std_ratio": 0.7033688029815987,
+            "slope": 0.46652713898407216,
+            "pearson_r": 0.6632752789240174,
+            "model_mae": 11.612944277127584,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_22fps @ 22 Hz": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 96.3992428859075,
+            "pred_std": 17.0314470719442,
+            "std_ratio": 0.8031528420814159,
+            "slope": 0.34240945726051514,
+            "pearson_r": 0.42633162621094817,
+            "model_mae": 15.042084860801697,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_24fps @ 24 Hz": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 95.656502978007,
+            "pred_std": 15.318330809364413,
+            "std_ratio": 0.7223673287134208,
+            "slope": 0.3829226915537518,
+            "pearson_r": 0.5300941450878737,
+            "model_mae": 13.979124402999878,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_26fps @ 26 Hz": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 96.09915384451548,
+            "pred_std": 17.79551465509104,
+            "std_ratio": 0.8391840171397905,
+            "slope": 0.45271146751071484,
+            "pearson_r": 0.5394662651627965,
+            "model_mae": 13.025681757926941,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_28fps @ 28 Hz": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 93.24110513528188,
+            "pred_std": 17.291827507845305,
+            "std_ratio": 0.8154316159420858,
+            "slope": 0.617184818160521,
+            "pearson_r": 0.7568811486999726,
+            "model_mae": 9.240649390220643,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_30fps @ 30 Hz": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 91.29279410044352,
+            "pred_std": 18.677413552360402,
+            "std_ratio": 0.8807717696530302,
+            "slope": 0.6819692422649626,
+            "pearson_r": 0.7742859907210886,
+            "model_mae": 8.561783504486083,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          },
+          "training_buffer_source_fps": {
+            "n": 480,
+            "target_mean": 92.19854242006937,
+            "target_std": 21.20573591921339,
+            "pred_mean": 90.78109854857126,
+            "pred_std": 18.491512350456023,
+            "std_ratio": 0.8720052169329265,
+            "slope": 0.6842266766561806,
+            "pearson_r": 0.7846589256229303,
+            "model_mae": 8.40916194121043,
+            "baseline_mae": 17.359644071128635,
+            "beats_baseline": true
+          }
+        }
+      },
+      "still": {
+        "windows": 360,
+        "modes": {
+          "current_live_compact": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 88.96428670883179,
+            "pred_std": 12.425894141713897,
+            "std_ratio": 0.694981601127681,
+            "slope": 0.22722887783296153,
+            "pearson_r": 0.3269566812477607,
+            "model_mae": 12.889617941114638,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          },
+          "full_recomputed": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 88.2633741484748,
+            "pred_std": 16.69079166098605,
+            "std_ratio": 0.93351777991573,
+            "slope": 0.8132316489374392,
+            "pearson_r": 0.8711474665333643,
+            "model_mae": 6.039235326978895,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          },
+          "stored_reference": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 88.24978893068102,
+            "pred_std": 16.700372620976168,
+            "std_ratio": 0.9340536440425552,
+            "slope": 0.8138017542212107,
+            "pearson_r": 0.8712580475561358,
+            "model_mae": 6.04281260172526,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_20fps @ 20 Hz": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 91.92618089252048,
+            "pred_std": 13.64272156943886,
+            "std_ratio": 0.7630388905566516,
+            "slope": 0.5834164763413979,
+            "pearson_r": 0.7645959905343545,
+            "model_mae": 9.371828820970324,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_22fps @ 22 Hz": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 96.47145726945665,
+            "pred_std": 16.635948292831213,
+            "std_ratio": 0.9304503844126949,
+            "slope": 0.4013805991367,
+            "pearson_r": 0.43138312999897743,
+            "model_mae": 13.847455755869548,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_24fps @ 24 Hz": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 95.28583943049112,
+            "pred_std": 14.414252086115729,
+            "std_ratio": 0.8061906756663387,
+            "slope": 0.47092222476702617,
+            "pearson_r": 0.584132561912597,
+            "model_mae": 12.343752204047309,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_26fps @ 26 Hz": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 95.3464774661594,
+            "pred_std": 17.085044092344315,
+            "std_ratio": 0.9555683609740405,
+            "slope": 0.5131877549311012,
+            "pearson_r": 0.5370497558207068,
+            "model_mae": 11.977394199371338,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_28fps @ 28 Hz": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 91.15281496047973,
+            "pred_std": 15.491893866503746,
+            "std_ratio": 0.8664632968101116,
+            "slope": 0.7099593512670848,
+            "pearson_r": 0.8193761396250753,
+            "model_mae": 7.550904909769694,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          },
+          "training_buffer_sim_30fps @ 30 Hz": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 89.04183682335747,
+            "pred_std": 16.553404720680028,
+            "std_ratio": 0.9258337135090011,
+            "slope": 0.7876559359276326,
+            "pearson_r": 0.8507531368050305,
+            "model_mae": 6.513258075714111,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          },
+          "training_buffer_source_fps": {
+            "n": 360,
+            "target_mean": 87.50858026080661,
+            "target_std": 17.879457702983174,
+            "pred_mean": 88.3595760875278,
+            "pred_std": 16.17449724259074,
+            "std_ratio": 0.904641377344014,
+            "slope": 0.7818804771442105,
+            "pearson_r": 0.8642988224126736,
+            "model_mae": 6.309762658013238,
+            "baseline_mae": 14.759686763198285,
+            "beats_baseline": true
+          }
+        }
+      }
+    }
+  },
+  "calibration": {
+    "training_buffer_source_fps": {
+      "fit": {
+        "intercept": 20.165199486834638,
+        "slope": 0.7801926832196863,
+        "bias": 0.9551789631215177,
+        "n": 258.0
+      },
+      "splits": {
+        "train": {
+          "none": {
+            "n": 258.0,
+            "mae": 6.440549510393956,
+            "bias": 0.9551789631215177,
+            "p90": 15.53425674438477,
+            "slope": 0.7801926832196863
+          },
+          "offset": {
+            "n": 258.0,
+            "mae": 6.464311497378081,
+            "bias": 5.921189464667502e-15,
+            "p90": 14.844341147962474,
+            "slope": 0.7801926832196864
+          },
+          "linear": {
+            "n": 258.0,
+            "mae": 7.858420344080414,
+            "bias": -5.783487384093839e-16,
+            "p90": 16.18585547828121,
+            "slope": 1.0000000000000004
+          }
+        },
+        "test": {
+          "none": {
+            "n": 48.0,
+            "mae": 5.252108097076416,
+            "bias": 0.7582852045694987,
+            "p90": 9.40301284790039,
+            "slope": 0.8698092068776492
+          },
+          "offset": {
+            "n": 48.0,
+            "mae": 5.295455413887358,
+            "bias": -0.19689375855201355,
+            "p90": 10.358191811021907,
+            "slope": 0.8698092068776495
+          },
+          "linear": {
+            "n": 48.0,
+            "mae": 6.959106777444301,
+            "bias": -0.4466059216469936,
+            "p90": 12.921304468822978,
+            "slope": 1.11486460407208
+          }
+        }
+      }
+    },
+    "training_buffer_sim_20fps": {
+      "fit": {
+        "intercept": 40.44379922364462,
+        "slope": 0.5875559690567194,
+        "bias": 4.398328056631162,
+        "n": 258.0
+      },
+      "splits": {
+        "train": {
+          "none": {
+            "n": 258.0,
+            "mae": 9.586992515149968,
+            "bias": 4.398328056631162,
+            "p90": 19.499485015869144,
+            "slope": 0.5875559690567194
+          },
+          "offset": {
+            "n": 258.0,
+            "mae": 9.053663412300084,
+            "bias": 4.268764497783547e-15,
+            "p90": 17.562470206918647,
+            "slope": 0.5875559690567194
+          },
+          "linear": {
+            "n": 258.0,
+            "mae": 11.301045169087002,
+            "bias": -1.1401732271499282e-14,
+            "p90": 23.61617478446303,
+            "slope": 1.0000000000000002
+          }
+        },
+        "test": {
+          "none": {
+            "n": 48.0,
+            "mae": 8.404795010884603,
+            "bias": 4.377597649892171,
+            "p90": 19.054022979736338,
+            "slope": 0.6346282261205455
+          },
+          "offset": {
+            "n": 48.0,
+            "mae": 8.20944551472824,
+            "bias": -0.020730406738987,
+            "p90": 16.327013740243842,
+            "slope": 0.6346282261205455
+          },
+          "linear": {
+            "n": 48.0,
+            "mae": 11.565295121216357,
+            "bias": -0.5192486023489584,
+            "p90": 26.61018141381288,
+            "slope": 1.0801153584387837
+          }
+        }
+      }
+    }
+  },
+  "source": {
+    "file": "audit_live_compatible_window_table.csv",
+    "rows": 4800,
+    "sha256": "71277e532d0d047a72cc21887cb4e612c8ec18fe0d3ca3850f6363271af10652"
+  },
+  "provenance": {
+    "command": [
+      "summarise_phase2_audit.py"
+    ],
+    "git": {
+      "commit": "1b7557b16856c0f322675fb1758f09f1f53d4257",
+      "dirty": false,
+      "changed": []
+    },
+    "weights": null,
+    "written_utc": "2026-11-12T01:49:56+00:00"
+  }
+}
