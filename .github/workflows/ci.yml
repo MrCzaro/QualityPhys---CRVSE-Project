@@ -17,7 +17,9 @@ concurrency:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    # Ubuntu 24.04, not ubuntu-latest: 26.04's PortAudio fails to start without a sound server,
+    # and MediaPipe loads it (through sounddevice) whenever it is imported.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       # Google's float16/1 face landmarker, the file the app was validated with.
