@@ -1,0 +1,10 @@
+# The app's requirements and what the tests add: pytest; Playwright for the browser tests,
+# whose Chromium is installed apart (python -m playwright install chromium); httpx for
+# Starlette's test client; matplotlib, whose sample image is the synthetic face; PyYAML for the
+# claims check.
+-r requirements.txt
+httpx==0.28.1
+matplotlib==3.11.0
+playwright==1.64.0
+pytest==9.1.1
+pyyaml==6.0.3
