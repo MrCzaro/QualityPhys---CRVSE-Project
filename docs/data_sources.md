@@ -381,10 +381,13 @@ be interpreted as raw dataset redistribution.
 
 The preprocessing notebooks and live app use MediaPipe Face Landmarker or
 MediaPipe face/landmark tooling for face localization and facial ROI extraction.
-The live app expects a Face Landmarker task asset under:
+The live app reads a Face Landmarker task asset from the path below;
+`python -m app.live_vitals.scripts.fetch_assets` fetches it from Google's versioned link and
+checks its SHA-256. The frozen Phase-2 app keeps its own copy under
+`app/live_hr_demo/models/mediapipe/`.
 
 ```text
-app/live_hr_demo/models/mediapipe/face_landmarker.task
+Data/Phase3/face_landmarker.task
 ```
 
 That asset is a third-party model file and is not covered by the project

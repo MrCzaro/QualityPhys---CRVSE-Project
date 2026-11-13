@@ -301,7 +301,7 @@ testing it.
 ```
 
 HTTPS is needed for camera access from a phone on the LAN; certificates are read from
-`app/live_hr_demo/certs/`. With `--https` the server listens on every network interface
+`certs/` at the repository root. With `--https` the server listens on every network interface
 and asks for no login, so run it only on a network you trust.
 
 A command line exists for recorded video, with a diagnostic for direct webcam capture:

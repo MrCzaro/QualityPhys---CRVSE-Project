@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TARGET_SIZE = 72 # INTER_AREA downsample, RGB uint8
 CROP_PADDING = 0.6 # square box = max(w,h) * (1 + padding)
 N_DETECT_FRAMES = 12 # frames sampled for the median stable box
-MP_MODEL = REPO_ROOT / "app/live_hr_demo/models/mediapipe/face_landmarker.task"
+MP_MODEL = REPO_ROOT / "Data/Phase3/face_landmarker.task" # scripts/fetch_assets.py
 
 #  model input contract (NB_P3_07 / NB_P3_18) 
 CLIP_LEN = 160 # frames per clip

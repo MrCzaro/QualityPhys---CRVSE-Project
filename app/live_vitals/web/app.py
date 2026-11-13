@@ -50,7 +50,7 @@ from app.live_vitals.capture.torso import MIN_TORSO_SHARE, TorsoStream, breathin
 from app.live_vitals.estimators import registry
 from app.live_vitals.preprocess.face_box import make_landmarker
 
-CERT_DIR = _REPO_ROOT / "app" / "live_hr_demo" / "certs"
+CERT_DIR = _REPO_ROOT / "certs"
 DISCLAIMER = ("Research demo, not a medical device. Not validated for diagnosis "
               "or treatment decisions.")
 SPECTRAL_NAME = "hr_spectral"

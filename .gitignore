@@ -40,8 +40,10 @@ build/
 dist/
 .pytest_cache/
 
-# Phase-3 model checkpoints (Kaggle training outputs, torch archives named .zip)
+# Phase-3 model checkpoints (Kaggle training outputs, torch archives named .zip) and the face
+# landmarker (.task); app/live_vitals/scripts/fetch_assets.py fetches v2's and the landmarker
 Data/Phase3/*.zip
+Data/Phase3/*.task
 
 # Local test media — licensed dataset clips, never redistributable
 Data/test_media/
