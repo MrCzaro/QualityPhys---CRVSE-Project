@@ -4,6 +4,10 @@ Usage:
     python -m app.live_vitals models
     python -m app.live_vitals analyze <video> [--model NAME] [--rr]
     python -m app.live_vitals camera [--seconds 60] [--model NAME] [--device 0]
+    python -m app.live_vitals demo
+
+demo reads the test suite's synthetic clip - a face pulsing at a known rate, no person and no
+dataset - with every model whose weights are in place; it needs requirements-dev.txt.
 
 camera is a diagnostic, not the measured path: it captures through OpenCV rather than the
 browser, and its face checks see only the frames before the capture starts.
@@ -12,7 +16,9 @@ With --rr, analyze also reads the breathing rate from the torso below the face: 
 code, experimental, with no clinical interpretation.
 """
 import argparse
+import math
 import sys
+import tempfile
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -181,6 +187,44 @@ def cmd_camera(args):
                   f"camera {args.device}")
 
 
+DEMO_FRAMES = 480  # 16 s at the synthetic clip's 30 fps
+
+
+def cmd_demo(args):
+    """Writes the test suite's synthetic clip - a face pulsing at a known rate, no person and
+    no dataset - and reads it with every model whose weights are in place."""
+    if not config.MP_MODEL.is_file():
+        print("ERROR: no face model; run python -m app.live_vitals.scripts.fetch_assets")
+        return 2
+    try:
+        from app.live_vitals.tests import synth
+        scene = synth.Scene()
+    except ImportError as exc:  # the clip's face is matplotlib's sample portrait
+        print(f"ERROR: the demo needs the test requirements (no {exc.name}): "
+              "pip install -r requirements-dev.txt")
+        return 2
+    with tempfile.TemporaryDirectory() as folder:
+        video = synth.write_opencv(Path(folder) / "demo.avi", scene, DEMO_FRAMES)
+        clip, fps, quality = crops_from_video(video)
+    print(f"A synthetic face pulsing at {scene.bpm:.0f} bpm: {DEMO_FRAMES} frames at "
+          f"{scene.fps:.0f} fps, no person and no dataset. Capture: {quality.verdict}.")
+    if quality.verdict == "REJECT":
+        print("\n  no reading: capture rejected")
+        disclaim()
+        return 1
+    for name in registry.available():
+        estimator = registry.get_estimator(name)
+        if not estimator.is_available():
+            print(f"  {name:24s} weights not in place")
+            continue
+        result = estimator.estimate(clip, fps)
+        value = ("no reading" if math.isnan(result.value)
+                 else f"{result.value:.1f} {result.unit}")
+        print(f"  {name:24s} {value:12s} {result.status}")
+    disclaim()
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="python -m app.live_vitals", description=__doc__,
@@ -211,9 +255,12 @@ def main():
     p_camera.add_argument("--force", action="store_true",
                           help="report a reading even when the capture is rejected")
 
+    sub.add_parser("demo", help="read the test suite's synthetic clip with every model "
+                                "whose weights are in place")
+
     args = parser.parse_args()
-    return {"models": cmd_models, "analyze": cmd_analyze,
-            "camera": cmd_camera}[args.command](args)
+    return {"models": cmd_models, "analyze": cmd_analyze, "camera": cmd_camera,
+            "demo": cmd_demo}[args.command](args)
 
 
 if __name__ == "__main__":
