@@ -292,6 +292,47 @@ forward-back motion the gate does not measure. The gate was calibrated on still
 recordings only; ECG-Fitness shaped its design, so it confirms the gate rather than
 testing it.
 
+## Setup
+
+Python 3.14, from the repository root (PowerShell on Windows; `.github/workflows/ci.yml` runs
+the same steps on Ubuntu):
+
+```powershell
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu
+.\venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\venv\Scripts\python.exe -m app.live_vitals.scripts.fetch_assets
+.\venv\Scripts\python.exe -m app.live_vitals demo
+```
+
+- **torch.** The CPU build above runs everything. With an NVIDIA GPU, take the CUDA build from
+  PyTorch's index instead (`--index-url https://download.pytorch.org/whl/cu130`).
+  `requirements-lock-windows.txt` is the development machine's exact environment.
+- **Requirements.** `requirements.txt` is what the app imports; `requirements-dev.txt` adds what
+  the tests and the demo need. The browser tests also need Chromium:
+  `.\venv\Scripts\python.exe -m playwright install chromium`.
+- **Assets.** `fetch_assets` downloads the face model (Google's MediaPipe face landmarker) and
+  the v2 weights (Hugging Face; terms under *Licensing*) into `Data/Phase3/`, each checked by
+  its SHA-256, and never overwrites a file already there. v3's weights are not published.
+- **Demo.** `demo` writes the test suite's synthetic clip, a face pulsing at 72 bpm with no
+  person and no dataset behind it, and reads it through the app's capture path with every
+  model whose weights are in place.
+- **HTTPS.** For a phone on the LAN, put `qualityphys-local.pem` and
+  `qualityphys-local-key.pem` (made, for example, with mkcert for the machine's address) in
+  `certs/`. Both stay out of git.
+- **Data.** The checks under *Verification* read datasets from one folder outside the
+  repository: `D:\QualityPhys`, or the `QUALITYPHYS_DATA_ROOT` environment variable when it is
+  set. None of that data is distributed here; `docs/data_sources.md` says where each set comes
+  from.
+
+| Check | Reads, under the data root |
+| --- | --- |
+| `check_ubfc_regression` | `demo_data\ubfc_rppg_subset`, and the v2 weights |
+| `check_contract_parity` | the UBFC-rPPG subject folder or video it is given |
+| `check_hrv_sampling_ceiling` | `demo_data\mcd_rppg_subset` |
+| `check_hrv_from_video` | `demo_data\mcd_rppg_subset\.crop_cache`, crops an earlier run wrote |
+| `check_rr` | `phase 3 datasets\vitalvideos_phase3_rc_none.h5` |
+
 ## Running It
 
 ```powershell
@@ -325,7 +366,7 @@ browser, and its face checks look only at the frames before the capture starts.
 ```powershell
 .\venv\Scripts\python.exe -m pytest
 .\venv\Scripts\python.exe -m app.live_vitals.scripts.check_ubfc_regression
-.\venv\Scripts\python.exe -m app.live_vitals.scripts.check_contract_parity
+.\venv\Scripts\python.exe -m app.live_vitals.scripts.check_contract_parity D:\QualityPhys\demo_data\ubfc_rppg_subset\subject11
 .\venv\Scripts\python.exe -m app.live_vitals.scripts.check_hrv_sampling_ceiling
 .\venv\Scripts\python.exe -m app.live_vitals.scripts.check_hrv_from_video
 .\venv\Scripts\python.exe -m app.live_vitals.scripts.check_rr

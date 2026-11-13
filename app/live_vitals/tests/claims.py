@@ -1542,6 +1542,7 @@ EXEMPT = [
     exempt(README, "CC BY 4.0 (Hugging Face release)", LICENCE),
     exempt(README, "CC BY-NC-SA 4.0 (Kaggle release)", LICENCE),
     exempt(README, "**Model weights** — CC BY-NC-SA 4.0, non-commercial", LICENCE),
+    exempt(README, "Python 3.14", "a Python version, not a figure"),
     exempt(CARD, "arXiv:1709.00962", "an arXiv identifier, not a figure"),
     exempt(CARD, "weights licence: CC BY-NC-SA 4.0", LICENCE),
     exempt(CARD, "published separately under **CC BY-NC-SA 4.0**", LICENCE),
