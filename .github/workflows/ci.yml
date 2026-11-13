@@ -44,5 +44,7 @@ jobs:
       # The face model only, as Setup fetches it: no trained weights in CI.
       - name: Fetch the face model and check its SHA-256
         run: python -m app.live_vitals.scripts.fetch_assets --only face-model
+      - name: Demo on the synthetic clip
+        run: python -m app.live_vitals demo
       - name: Tests
         run: python -m pytest
