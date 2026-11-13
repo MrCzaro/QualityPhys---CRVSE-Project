@@ -46,7 +46,7 @@ from app.live_vitals.signal.hr import hr_from_bvp
 from app.live_vitals.scripts.check_ubfc_regression import window_starts
 from app.live_vitals.scripts.bench_outputs import provenance, subset_suffix, unique
 
-DEFAULT_STORE = Path(r"D:\QualityPhys\phase 3 datasets\ubfc_phys_phase3_rc_none.h5")
+DEFAULT_STORE = config.DATA_ROOT / "phase 3 datasets/ubfc_phys_phase3_rc_none.h5"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "ubfc_phys_eval"
 TASKS = ("T1", "T2", "T3")
 REPORTED = ("ok", "degraded_capture", "unstable")  # statuses that carry a value

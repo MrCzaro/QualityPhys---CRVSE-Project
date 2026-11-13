@@ -5,9 +5,14 @@ Every constant here is fixed by how the Phase-3 models were trained
 (NB_P3_03/05/06 preprocessing, NB_P3_07/18/22 loaders). Changing any value
 silently moves inference off-distribution.
 """
+import os
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+# Datasets, stores and recordings stay outside the repository, under one folder: the
+# QUALITYPHYS_DATA_ROOT environment variable when it is set. The check scripts build their
+# default paths from it, and their own flags still override them.
+DATA_ROOT = Path(os.environ.get("QUALITYPHYS_DATA_ROOT", r"D:\QualityPhys"))
 
 #  preprocessing contract (NB_P3_05) 
 TARGET_SIZE = 72 # INTER_AREA downsample, RGB uint8

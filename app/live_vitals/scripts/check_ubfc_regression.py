@@ -52,7 +52,7 @@ from app.live_vitals.scripts.bench_outputs import file_sha256, provenance, uniqu
 from app.live_vitals.scripts.check_contract_parity import load_reference
 
 SUBJECTS = [11, 13, 24, 25, 34, 35, 42, 47]  # from the screen's validation split
-DEFAULT_DATA_DIR = Path(r"D:\QualityPhys\demo_data\ubfc_rppg_subset")
+DEFAULT_DATA_DIR = config.DATA_ROOT / "demo_data/ubfc_rppg_subset"
 BASELINE_FORMAT = 2  # 2 (2026-10-14): capture-path fields, recorded conditions, provenance
 TOLERANCE_BPM = 0.05
 TOLERANCE_FRACTION = 0.01

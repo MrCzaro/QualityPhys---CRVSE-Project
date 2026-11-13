@@ -68,7 +68,7 @@ from app.live_vitals.capture.session import (face_found_notes, framing_verdict, 
 from app.live_vitals.estimators import registry
 from app.live_vitals.scripts.bench_outputs import provenance, subset_suffix, unique
 
-DEFAULT_STORE = Path(r"D:\QualityPhys\phase 3 benchmarks\ecg_fitness_phase3_rc_none.h5")
+DEFAULT_STORE = config.DATA_ROOT / "phase 3 benchmarks/ecg_fitness_phase3_rc_none.h5"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "ecg_fitness_eval"
 ACTIVITIES = ("01", "02", "03", "04", "05", "06")
 REPORTED = ("ok", "degraded_capture", "unstable")  # statuses that carry a value

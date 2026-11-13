@@ -62,12 +62,13 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from app.live_vitals import config
 from app.live_vitals.scripts.bench_outputs import file_sha256, provenance, subset_suffix
 from app.live_vitals.signal import respiration
 from app.live_vitals.signal.respiration import (breathing_band, peak_share, resp_rate, torso_rate,
                                                 torso_region)
 
-DEFAULT_STORE = Path(r"D:\QualityPhys\phase 3 datasets\vitalvideos_phase3_rc_none.h5")
+DEFAULT_STORE = config.DATA_ROOT / "phase 3 datasets/vitalvideos_phase3_rc_none.h5"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "rr_eval"
 SPLIT_CSV = _REPO_ROOT / "Data" / "vitalvideos_split.csv"  # GUID and split, frozen by NB_P3_27
 WITHIN_BPM = 2.0
@@ -81,9 +82,9 @@ READING_COLUMNS = ["guid", "torso_rows", "a_rate", "a_share", "a_component", "b_
 
 # The held-out stage: NB_P3_40's Part 0 (2026-11-06), fixed before any held-out frame was read.
 BAR_LOWER, BAR_COVERAGE, BAR_P = 0.70, 0.80, 0.05
-LADDER_DIR = Path(r"D:\QualityPhys\demo_data\vitalvideos_reencoded")
+LADDER_DIR = config.DATA_ROOT / "demo_data/vitalvideos_reencoded"
 LADDER_COMMIT = "41736314e7dafd7799b31ec97c9dd0452825f2cc"  # the tool's commit, in the manifest
-RAW_SUBSET = Path(r"D:\QualityPhys\demo_data\vitalvideos_subset")
+RAW_SUBSET = config.DATA_ROOT / "demo_data/vitalvideos_subset"
 RUNGS = ("R0", "R1", "R2", "R3", "R4", "R5")
 RUNG_FILES = dict(R0="R0.mp4", R1="R1.mp4", R2="R2.mp4", R3="R3.mp4", R4="R4.mp4", R5="R5.webm")
 DECIDING_RUNG = "R2"

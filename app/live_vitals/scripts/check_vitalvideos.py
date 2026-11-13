@@ -64,7 +64,7 @@ from app.live_vitals.scripts.check_ubfc_phys import (REPORTED, _plain, _write_cs
                                                      window_set)
 from app.live_vitals.scripts.bench_outputs import provenance, subset_suffix, unique
 
-DEFAULT_STORE = Path(r"D:\QualityPhys\phase 3 datasets\vitalvideos_phase3_rc_none.h5")
+DEFAULT_STORE = config.DATA_ROOT / "phase 3 datasets/vitalvideos_phase3_rc_none.h5"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "vitalvideos_eval"
 DATASET = "VitalVideos-WW"  # as the split file and the store's attributes name it
 SPLITS = ("all", "train", "val")

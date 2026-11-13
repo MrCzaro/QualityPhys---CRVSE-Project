@@ -75,7 +75,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from app.live_vitals.config import CLIP_LEN
+from app.live_vitals.config import CLIP_LEN, DATA_ROOT
 from app.live_vitals.estimators import registry
 from app.live_vitals.models.architectures.physnet import PhysNet
 from app.live_vitals.scripts.bench_outputs import provenance, subset_suffix, unique
@@ -115,7 +115,7 @@ DATASETS = {
         ]),
     "mrnirp": dict(
         name="MR-NIRP-Indoor",
-        store=Path(r"D:\QualityPhys\phase 3 benchmarks\mrnirp_indoor_phase3_rc_none.h5"),
+        store=DATA_ROOT / "phase 3 benchmarks/mrnirp_indoor_phase3_rc_none.h5",
         crops=("frames",), default_crop="frames", activities=("still", "motion"),
         out_dir=_REPO_ROOT / "Data" / "mrnirp_hrv_eval",
         confounds=[

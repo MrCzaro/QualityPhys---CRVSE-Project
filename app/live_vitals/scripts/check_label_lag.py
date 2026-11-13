@@ -49,11 +49,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from app.live_vitals.config import HR_HIGH_HZ, HR_LOW_HZ
+from app.live_vitals.config import DATA_ROOT, HR_HIGH_HZ, HR_LOW_HZ
 from app.live_vitals.signal.spectral import bandpass, pos, rgb_trace
 
 DEFAULT_SPLIT = _REPO_ROOT / "Data" / "phase3_split.csv"
-DEFAULT_STORE_DIR = Path(r"D:\QualityPhys\phase 3 datasets")
+DEFAULT_STORE_DIR = DATA_ROOT / "phase 3 datasets"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "label_lag"
 TRAINING = ["MCD", "DLCN", "UBFC-rPPG", "VitalVideos-WW"]
 GRID_STEP = 0.005                 # s, the common lag grid the correlograms are averaged on

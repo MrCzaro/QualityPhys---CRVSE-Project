@@ -42,9 +42,10 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from app.live_vitals import config  # noqa: E402
 from app.live_vitals.scripts.bench_outputs import provenance, subset_suffix  # noqa: E402
 
-DEFAULT_DATA_DIR = Path(r"D:\QualityPhys\demo_data\mcd_rppg_subset")
+DEFAULT_DATA_DIR = config.DATA_ROOT / "demo_data/mcd_rppg_subset"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "mcd_hrv_eval"
 SUBJECTS = ["4087", "4874", "5130", "6137", "8584", "9092"]
 STATES = ["before", "after"]

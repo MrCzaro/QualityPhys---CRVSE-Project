@@ -55,7 +55,7 @@ from app.live_vitals.scripts.check_ubfc_phys import (REPORTED, _write_csv, agree
                                                      reference_windows, summarise_task)
 from app.live_vitals.scripts.check_ubfc_regression import window_starts
 
-DEFAULT_ROOT = Path(r"D:\QualityPhys\demo_data\mcd_rppg_subset")
+DEFAULT_ROOT = config.DATA_ROOT / "demo_data/mcd_rppg_subset"
 DEFAULT_SPLIT = _REPO_ROOT / "Data" / "phase3_split.csv"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "mcd_subset_eval"
 DEFAULT_ESTIMATORS = ("hr_physnet_v2", "hr_spectral")

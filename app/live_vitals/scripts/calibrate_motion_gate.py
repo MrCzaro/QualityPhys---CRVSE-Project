@@ -59,10 +59,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from app.live_vitals import config
 from app.live_vitals.capture.motion import crop_motion
 
-DEFAULT_STORE_DIR = Path(r"D:\QualityPhys\phase 3 datasets")
-DEFAULT_VIDEO_DIR = Path(r"D:\QualityPhys\demo_data")
+DEFAULT_STORE_DIR = config.DATA_ROOT / "phase 3 datasets"
+DEFAULT_VIDEO_DIR = config.DATA_ROOT / "demo_data"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "motion_gate"
 VIDEO_SUFFIXES = {".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v"}
 MOTION_STORES = {"physdrive"}  # reported beside the rule, never in it: a moving vehicle

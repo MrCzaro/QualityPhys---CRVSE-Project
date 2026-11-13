@@ -63,7 +63,7 @@ from app.live_vitals.scripts.check_ubfc_phys import (REPORTED, _plain, _write_cs
                                                      reference_windows, summarise_task)
 from app.live_vitals.scripts.bench_outputs import provenance, subset_suffix, unique
 
-DEFAULT_STORE_DIR = Path(r"D:\QualityPhys\phase 3 datasets")
+DEFAULT_STORE_DIR = config.DATA_ROOT / "phase 3 datasets"
 DEFAULT_SPLIT_FILE = _REPO_ROOT / "Data" / "phase3_split.csv"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "phase3_eval"
 STORES = {"MCD": "mcd_phase3_rc_none.h5", "DLCN": "dlcn_phase3_rc_none.h5",

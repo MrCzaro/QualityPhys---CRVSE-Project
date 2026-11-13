@@ -66,7 +66,7 @@ from app.live_vitals.scripts.check_ubfc_phys import (REPORTED, _plain, _write_cs
                                                      predicted_windows, reference_windows,
                                                      summarise_task, window_set)
 
-DEFAULT_STORE = Path(r"D:\QualityPhys\phase 3 benchmarks\rice_ippg_phase3_rc_none.h5")
+DEFAULT_STORE = config.DATA_ROOT / "phase 3 benchmarks/rice_ippg_phase3_rc_none.h5"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "rice_ippg_eval"
 DATASET = "Rice-iPPG"
 ACTIVITIES = ("stationary", "reading", "watching", "talking", "deep")

@@ -49,8 +49,8 @@ if str(_REPO_ROOT) not in sys.path:
 from app.live_vitals import config
 from app.live_vitals.capture.motion import crop_shifts, window_rhythms
 
-DEFAULT_STORE = Path(r"D:\QualityPhys\phase 3 benchmarks\ecg_fitness_phase3_rc_none.h5")
-DEFAULT_BBOX_ROOT = Path(r"D:\QualityPhys\demo_data\ecg_fitness_subset\bbox")
+DEFAULT_STORE = config.DATA_ROOT / "phase 3 benchmarks/ecg_fitness_phase3_rc_none.h5"
+DEFAULT_BBOX_ROOT = config.DATA_ROOT / "demo_data/ecg_fitness_subset/bbox"
 DEFAULT_EVAL_DIR = _REPO_ROOT / "Data" / "ecg_fitness_eval"
 ESTIMATORS = {"physnet": "hr_physnet_v2", "pos": "hr_spectral"}
 SOURCES = ("box", "crop")

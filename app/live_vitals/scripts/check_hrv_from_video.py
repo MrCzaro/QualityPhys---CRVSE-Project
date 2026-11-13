@@ -45,7 +45,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from app.live_vitals.config import (CLIP_LEN, WINDOW_STRIDE, PHYSNET_CKPT,
+from app.live_vitals.config import (CLIP_LEN, DATA_ROOT, WINDOW_STRIDE, PHYSNET_CKPT,
                                     SPECTRAL_ROI_FRACTION)
 from app.live_vitals.models.architectures.physnet import PhysNet
 from app.live_vitals.preprocess.frames import clip_to_tensor
@@ -54,7 +54,7 @@ from app.live_vitals.scripts.bench_outputs import provenance, subset_suffix
 from app.live_vitals.scripts.check_hrv_sampling_ceiling import (
     bandpass, beat_times, hrv)
 
-DEFAULT_CACHE = Path(r"D:\QualityPhys\demo_data\mcd_rppg_subset\.crop_cache")
+DEFAULT_CACHE = DATA_ROOT / "demo_data/mcd_rppg_subset/.crop_cache"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "mcd_hrv_eval"
 MATCH_TOLERANCE_S = 0.15
 # Still below half a beat interval, and for the same reason: a wider window lets the alignment

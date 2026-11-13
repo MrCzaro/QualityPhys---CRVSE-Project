@@ -82,7 +82,7 @@ if str(_REPO_ROOT) not in sys.path:
 from app.live_vitals.capture.motion import motion_verdict
 from app.live_vitals.capture.session import (face_found_notes, framing_verdict, rate_verdict,
                                              worst_verdict)
-from app.live_vitals.config import CLIP_LEN, WINDOW_STRIDE
+from app.live_vitals.config import CLIP_LEN, DATA_ROOT, WINDOW_STRIDE
 from app.live_vitals.estimators import registry
 from app.live_vitals.scripts.bench_outputs import file_sha256, provenance, subset_suffix
 from app.live_vitals.scripts.check_hrv_from_video import (ANCHOR_HALF_WIDTH_S, MATCH_TOLERANCE_S,
@@ -97,7 +97,7 @@ from app.live_vitals.scripts.check_rice_hrv import (BEAT_BAND_HZ, BEAT_SPACING, 
 from app.live_vitals.scripts.check_ubfc_phys import REPORTED, _plain, _write_csv
 from app.live_vitals.scripts.check_vitalvideos import DATASET, age_band
 
-DEFAULT_STORE = Path(r"D:\QualityPhys\phase 3 datasets\vitalvideos_phase3_rc_none.h5")
+DEFAULT_STORE = DATA_ROOT / "phase 3 datasets/vitalvideos_phase3_rc_none.h5"
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "vv_hrv_eval"
 STATUS_ESTIMATOR = "hr_physnet_v2"   # the estimator the claim names sets the accepted set
 QRS_BAND_HZ = (5.0, 20.0)

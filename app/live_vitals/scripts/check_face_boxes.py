@@ -62,7 +62,7 @@ from app.live_vitals.preprocess.face_box import (  # noqa: E402
 from app.live_vitals.scripts.bench_outputs import (  # noqa: E402
     file_sha256, provenance, subset_suffix)
 
-DEFAULT_ROOTS = [Path(r"D:\QualityPhys\demo_data")]
+DEFAULT_ROOTS = [config.DATA_ROOT / "demo_data"]
 DEFAULT_OUT_DIR = _REPO_ROOT / "Data" / "face_gate"
 VIDEO_SUFFIXES = {".avi", ".mp4", ".mov", ".mkv", ".webm", ".m4v"}
 ROOT_GROUP = "(files in the root)"

@@ -100,8 +100,8 @@ READOUT = ("CLIP_LEN", "WINDOW_STRIDE", "TARGET_FPS", "HR_LOW_HZ", "HR_HIGH_HZ",
            "HARMONIC_GUARD_ENABLED", "MIN_FPS_ACCEPT", "MIN_FPS_WARN", "MAX_FPS_ACCEPT")
 
 # Check 2 (reencode), Part 0's numbers.
-RAW_SUBSET = Path(r"D:\QualityPhys\demo_data\vitalvideos_subset")
-DEFAULT_LADDER_DIR = Path(r"D:\QualityPhys\demo_data\vitalvideos_reencoded")
+RAW_SUBSET = config.DATA_ROOT / "demo_data/vitalvideos_subset"
+DEFAULT_LADDER_DIR = config.DATA_ROOT / "demo_data/vitalvideos_reencoded"
 SOURCE = dict(codec="h264", pix_fmt="yuv444p", height=1056, width=960, fps=60.0, frames=3600)
 FRAME_STEP = 2                          # frames 0, 2, 4 ...: the 30 fps frames the store keeps
 LADDER_HEIGHT, LADDER_WIDTH = 528, 480  # half size, so the face spans a webcam's pixels
