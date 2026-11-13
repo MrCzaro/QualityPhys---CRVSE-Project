@@ -1,0 +1,10 @@
+# Editors that read this file end every file they save with a newline. Files are fixed when
+# they are next edited, not all at once.
+root = true
+
+[*]
+insert_final_newline = true
+
+# Its SHA-256 is recorded with every breathing result: not a byte of it may change.
+[app/live_vitals/signal/respiration.py]
+insert_final_newline = false
