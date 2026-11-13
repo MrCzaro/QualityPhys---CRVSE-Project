@@ -21,11 +21,6 @@ jobs:
     # and MediaPipe loads it (through sounddevice) whenever it is imported.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      # Google's float16/1 face landmarker, the file the app was validated with.
-      FACE_MODEL_URL: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
-      FACE_MODEL_SHA256: 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
-      FACE_MODEL_PATH: app/live_hr_demo/models/mediapipe/face_landmarker.task
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -46,10 +41,8 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: Install Chromium for the browser tests
         run: python -m playwright install --with-deps chromium
+      # The face model only, as Setup fetches it: no trained weights in CI.
       - name: Fetch the face model and check its SHA-256
-        run: |
-          mkdir -p "$(dirname "$FACE_MODEL_PATH")"
-          curl --fail --silent --show-error --location "$FACE_MODEL_URL" --output "$FACE_MODEL_PATH"
-          echo "$FACE_MODEL_SHA256  $FACE_MODEL_PATH" | sha256sum --check
+        run: python -m app.live_vitals.scripts.fetch_assets --only face-model
       - name: Tests
         run: python -m pytest
