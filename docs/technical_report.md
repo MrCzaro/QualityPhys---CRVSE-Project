@@ -182,9 +182,12 @@ trained with VitalVideos-WW added, is registered beside it (§7).
 
 Seven architectures were trained on one pipeline, with the same stores, loader and augmentation,
 and compared on cross-subject validation error over the three training corpora (the shared
-score). Two findings decided the choice. The loss mattered more than the architecture: replacing
-a frequency-matching term with a signal-to-noise term moved three of the four architectures it
-was tried on by more than the gap between architectures (Table 3). Only PhaseNet ran both losses
+score). Two findings decided the choice. The loss mattered more than the architecture: a
+signal-to-noise loss moved three of the four architectures it was tried on by more than the gap
+between architectures (Table 3). For PhysNet, PhysFormer and RhythmMamba it replaced a
+frequency-matching term; PhaseNet's own loss had none, pairing negative Pearson with a
+reconstruction term, and its signal-to-noise run also weighted clips by signal quality, so its
+gap mixes the loss with the weighting. Only PhaseNet ran both losses
 on one validation split; the other pairs also cross a change of split, 148 subjects against 157
 with 66 in both, so their gaps mix the loss with the split. And size and speed were criteria from
 the start: RhythmFormer, trained with the new loss only, scored best at 4.26 bpm, but it has 4.3×
