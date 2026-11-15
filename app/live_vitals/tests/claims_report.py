@@ -10,13 +10,14 @@ import re
 from app.live_vitals.tests.claims import (
     BREATHING, BREATHING_DEV, CRITERION, FRAME_RATE, FROM_VIDEO, LEVEL, LICENCE, LOW_HR,
     MCD_SUBSET, PACED, PHASENET, PHYSFORMER_V2, REPORT, RESPIRATION, RHYTHMFORMER, RHYTHMMAMBA_V2,
-    SAMPLING_CEILING, SCREEN_PHYSFORMER, SCREEN_PHYSNET, SCREEN_RHYTHMMAMBA, SPLIT, TORSO,
-    UBFC_REGRESSION, V2, VARIABILITY, VITALVIDEOS, VITALVIDEOS_REPORTING_POS, VITALVIDEOS_SPLIT,
-    activity, best_shared, claim, computed, constant, constant_share, counted, defined, derived,
-    developed, exempt, in_both_validation_sets, mcd_subset, off_pace, phys, physnet_parameters,
-    printed, readout_a, refused, reporting, rhythmformer_parameters, rung, same, screen_best,
-    screen_subjects, screen_validation, setting, stage, stationary, subjects, subset, summary,
-    total, trained, ubfc_regression, worse)
+    SAMPLING_CEILING, SCREEN_EFFICIENTPHYS, SCREEN_PHYSFORMER, SCREEN_PHYSNET, SCREEN_RHYTHMMAMBA,
+    SCREEN_TYRPPG, SPLIT, TORSO, UBFC_PHYS_REVIEW, UBFC_REGRESSION, V2, VARIABILITY, VITALVIDEOS,
+    VITALVIDEOS_REPORTING_POS, VITALVIDEOS_SPLIT, activity, best_on, best_shared, claim,
+    comparison, computed, constant, constant_share, counted, defined, derived, developed, exempt,
+    in_both_validation_sets, mcd_subset, off_pace, phys, physnet_parameters, printed, readout_a,
+    refused, regression_references, reporting, rhythmformer_parameters, rung, same, screen_best,
+    screen_epoch, screen_subjects, screen_validation, setting, skin, stage, stationary, subjects,
+    subset, summary, total, trained, ubfc_regression, v2_validation, worse)
 
 # The processing logs of the stores outside the training split, one row per recording.
 VITALVIDEOS_LOG = "Data/processing_log_vitalvideos_phase3.csv"
@@ -39,6 +40,23 @@ MRNIRP_HRV = "Data/mrnirp_hrv_eval/summary_hr_physnet_v2_crop-frames.json"
 DISCOVERY = "the agreement criterion of the discovery runs"
 # Figures of cleared software, quoted from the FDA 510(k) summaries the report cites.
 CLEARED = "a cleared device's figure, from the FDA 510(k) summary cited beside it"
+# Where the windows the ECG-Fitness benchmark scored as confidently wrong sit against the face
+# box's movement rhythm: an exploratory analysis, not a rule fixed in advance.
+MOTION = "Data/ecg_fitness_eval/summary_motion.json"
+# The notebooks whose printed probes the traps cite.
+ECG_FITNESS_PROBE = "NB_P3_28_ECG-Fitness_Exploration.ipynb"
+VITALVIDEOS_STORE = "NB_P3_27_VitalVideos_WorldWide_Preprocessing.ipynb"
+MRNIRP_STORE = "NB_P3_36_MR-NIRP_Indoor_Preprocessing.ipynb"
+# The first architecture screen: five architectures, each trained with the frequency-matching loss.
+SCREENS = (SCREEN_PHYSNET, SCREEN_PHYSFORMER, SCREEN_RHYTHMMAMBA, SCREEN_EFFICIENTPHYS,
+           SCREEN_TYRPPG)
+# VitalVideos-WW's indoor site groups, and its three site groups.
+INDOORS = ("CRC/SCH/BET", "MOL/RING")
+SITES = ("CH*",) + INDOORS
+# The UBFC-Phys rest recordings where both camera methods fail, by NB_P3_26's review.
+BOTH_FAIL = ("s33_T1", "s8_T1", "s52_T1", "s53_T1")
+# The MCD-rPPG subset's recordings whose container declares 24 fps.
+MISDECLARED = (0, 2, 3)
 
 
 def recordings(dataset):
@@ -98,6 +116,33 @@ def spans_within(scored, measure):
 def webcam(dataset, pattern):
     """A figure of NB_P3_41's framing check on one dataset's webcam videos."""
     return printed(PACED, rf"webcam: {dataset} +{pattern}")
+
+
+def motion(pair, key, scale=1.0):
+    """PhysNet's confidently wrong windows in one ECG-Fitness activity pair, against the face
+    box's movement rhythm."""
+    return summary(MOTION, "scored", "physnet", "box", pair, key, scale=scale)
+
+
+def probe(pattern, group=1):
+    """A figure NB_P3_28 printed while exploring ECG-Fitness."""
+    return printed(ECG_FITNESS_PROBE, pattern, group=group)
+
+
+def both_fail(recording):
+    """PhysNet's median error in one of UBFC-Phys's worst rest recordings, from NB_P3_26."""
+    return printed(UBFC_PHYS_REVIEW, rf"(?m)^{recording} +\d+ +([\d.]+) +[\d.]+ +[\d.]+ *$")
+
+
+def lag(site):
+    """The median lag of POS against the label at one VitalVideos-WW site group, NB_P3_27."""
+    return printed(VITALVIDEOS_STORE,
+                   rf"(?m)^{re.escape(site)} +100 +-[\d.]+ +\d+ +-[\d.]+ +(-[\d.]+)")
+
+
+def misdeclared(key):
+    """The rates of the MCD-rPPG subset's recordings whose container declares 24 fps."""
+    return [summary(MCD_SUBSET, "claimed_rate", "rates", i, key) for i in MISDECLARED]
 
 
 CLAIMS = [
@@ -431,6 +476,122 @@ CLAIMS = [
                 summary(BREATHING, "held_out", "strata", "a", "belt rate", ">=25", "n")),
           summary(BREATHING, "held_out", "scored"),
           defined("a stratum's bound"), defined("a stratum's bound")),
+
+    # 10. Failure analyses and traps.
+    claim(REPORT, "scored as confidently wrong, {86%} of PhysNet's on the bike and elliptical "
+                  "sat\nwithin {5} bpm of the face box's movement rhythm, or of twice or half of "
+                  "it, and {71%} of those in\nrowing sat on the rhythm itself.",
+          derived(lambda on, harmonic: 100 * (on + harmonic), motion("05/06", "wrong_reading_on"),
+                  motion("05/06", "wrong_reading_harmonic")),
+          summary(MOTION, "tolerance_bpm"), motion("02/04", "wrong_reading_on", scale=100)),
+    claim(REPORT, "v2 reads MCD-rPPG's validation subjects at {6.84} bpm, against {3.08} on DLCN\n"
+                  "and {3.13} on UBFC-rPPG, and the first screen's five architectures, trained "
+                  "with the\nfrequency-matching loss (§6), scored between {10.49} and {20.77} "
+                  "bpm on it.",
+          best_on(V2, "MCD", "baseline"), best_on(V2, "DLCN", "baseline"),
+          best_on(V2, "UBFC-rPPG", "baseline"),
+          derived(min, *(screen_epoch(notebook, "MCD") for notebook in SCREENS)),
+          derived(max, *(screen_epoch(notebook, "MCD") for notebook in SCREENS))),
+    claim(REPORT, "Zero-shot on PhysDrive, v2 scores {27.79} bpm MAE with a bias of {+24.82} bpm "
+                  "and\na Pearson r of {0.11}: it does not track the reference. Training with "
+                  "PhysDrive lowered that to {19.19}\nbut raised MCD-rPPG from {6.84} to {13.98} "
+                  "and UBFC-rPPG from {3.13} to {22.61} (NB_P3_18)",
+          v2_validation("PhysDrive", "MAE"), v2_validation("PhysDrive", "bias"),
+          v2_validation("PhysDrive", "Pearson_r"), comparison("PhysDrive", "plus_physdrive"),
+          comparison("MCD", "baseline"), comparison("MCD", "plus_physdrive"),
+          comparison("UBFC-rPPG", "baseline"), comparison("UBFC-rPPG", "plus_physdrive")),
+    claim(REPORT, "outdoor site, where\n{79%} of recordings were reported against {98}-{99%} "
+                  "indoors. Window MAE at type 6 is {10.45} bpm against\n{0.47}-{1.02} at types "
+                  "1-4",
+          reporting("by_site", "CH*", "reported_share", scale=100),
+          derived(min, *(reporting("by_site", site, "reported_share", scale=100)
+                         for site in INDOORS)),
+          derived(max, *(reporting("by_site", site, "reported_share", scale=100)
+                         for site in INDOORS)),
+          skin(6), derived(min, *(skin(k) for k in (1, 2, 3, 4))),
+          derived(max, *(skin(k) for k in (1, 2, 3, 4)))),
+    claim(REPORT, "On UBFC-Phys at rest, in {256} of {3474} windows ({7.4%}, in {22}\nrecordings) "
+                  "PhysNet and POS agree within 5 bpm",
+          printed(UBFC_PHYS_REVIEW, r"shared misses: (\d+)"),
+          printed(UBFC_PHYS_REVIEW, r"T1 primary windows scored by both: (\d+)"),
+          printed(UBFC_PHYS_REVIEW, r"shared misses: \d+ \(([\d.]+)\)", scale=100),
+          printed(UBFC_PHYS_REVIEW, r"shared misses: \d+ \([\d.]+\) in (\d+) recordings")),
+    claim(REPORT, "Three recordings carry a timing offset of about {4.6} s (for s1, shifting "
+                  "removes most of\nthe error, a median {16.7} to {2.0} bpm), and in four both "
+                  "camera methods fail, a median {18} to {36} bpm\noff",
+          *(printed(UBFC_PHYS_REVIEW, r"(?m)^s1_T1 +(?P<lag>-?[\d.]+) +(?P<before>[\d.]+) +"
+                                      r"(?P<shift>-?\d+) +(?P<seconds>-?[\d.]+) +(?P<r>[\d.]+) +"
+                                      r"(?P<after>[\d.]+) *$", group=field)
+            for field in ("seconds", "before", "after")),
+          derived(min, *(both_fail(recording) for recording in BOTH_FAIL)),
+          derived(max, *(both_fail(recording) for recording in BOTH_FAIL))),
+    claim(REPORT, "Three of the MCD-rPPG subset's {12} videos declare {24} fps while\nthe "
+                  "reference clock puts their frames at {29.5}-{29.8} fps",
+          summary(MCD_SUBSET, "groups", "all", "n_recordings"),
+          same(*misdeclared("claimed_fps")), derived(min, *misdeclared("clock_fps")),
+          derived(max, *misdeclared("clock_fps"))),
+    claim(REPORT, "four recordings of\nthose subjects all came out `ok`, a mean {16.0} bpm off "
+                  "with a Pearson r of {0.11}; read at the clock's\nrates, {0.38} bpm.",
+          summary(MCD_SUBSET, "claimed_rate", "at_claimed_rate", "capture", "mae"),
+          summary(MCD_SUBSET, "claimed_rate", "at_claimed_rate", "capture", "r"),
+          summary(MCD_SUBSET, "claimed_rate", "at_clock", "capture", "mae")),
+    claim(REPORT, "so rates above\n{127} bpm are stored as negative numbers: per-session medians "
+                  "reach {153} bpm only after unwrapping.\nIts reference clock starts {8.8} to "
+                  "{1367.3} s before the video (median {18.7} s)",
+          defined("the largest value a signed byte holds"),
+          probe(r"device HR +: per-session median \d+-(\d+) bpm after unwrapping"),
+          probe(r"video starts +: ([\d.]+)-[\d.]+ s into the reference"),
+          probe(r"video starts +: [\d.]+-([\d.]+) s into the reference"),
+          probe(r"video starts +: [\d.]+-[\d.]+ s into the reference \(median ([\d.]+)\)")),
+    claim(REPORT, "A {50} Hz supply makes a lamp ripple at\n{100} Hz, which at the measured frame "
+                  "rates aliases to {9.95}-{12.63} Hz, far above the {0.66}-{3.0} "
+                  "Hz\ncardiac band, and a probe found at most {0.0092} of the power in that "
+                  "band, against {0.21}-{0.29} for a\nsynthetic ripple planted as a positive "
+                  "control. The dropped sessions were the best lit, brighter in\n{6} of {6} "
+                  "matched pairs",
+          probe(r"mains (\d+) Hz -> lamp ripple \d+ Hz"),
+          probe(r"lamp ripple (\d+) Hz -> predicted alias"),
+          probe(r"predicted alias ([\d.]+)-[\d.]+ Hz"),
+          probe(r"predicted alias [\d.]+-([\d.]+) Hz"),
+          probe(r"against a cardiac band of ([\d.]+)-[\d.]+ Hz"),
+          probe(r"against a cardiac band of [\d.]+-([\d.]+) Hz"),
+          probe(r"largest alias-band fraction anywhere in the probe: ([\d.]+)"),
+          probe(r"against the \+([\d.]+) to \+[\d.]+ a synthetic"),
+          probe(r"against the \+[\d.]+ to \+([\d.]+) a synthetic"),
+          probe(r"brighter under halogen in (\d+)/\d+ pairs"),
+          probe(r"brighter under halogen in \d+/(\d+) pairs")),
+    claim(REPORT, "With the video about {0.1} s behind the label, the\nopposite-sign peak half a "
+                  "beat later scores nearly as high; it won in {30} of {300} recordings",
+          derived(lambda *lags: abs(sorted(lags)[1]), *(lag(site) for site in SITES)),
+          printed(VITALVIDEOS_STORE, r"Changed: (\d+) recordings"),
+          total(printed(VITALVIDEOS_STORE, r"'unchanged': (\d+)"),
+                printed(VITALVIDEOS_STORE, r"'updated': (\d+)"))),
+    claim(REPORT, "Trained in bfloat16, R0 read {6.54} bpm scored in float32,\nwhere the same seed "
+                  "trained in float16 read {5.61} (NB_P3_30, NB_P3_31). Scoring in bfloat16 "
+                  "lowered\nthe figure by {0.09}, enough for the reproduction check to pass at "
+                  "{+0.95} against a rule of {1.0} (§6).",
+          printed(R0_NOTEBOOK, r"R0 last +fp32 +([\d.]+)"), r0_seed(42),
+          printed(R0_NOTEBOOK, r"R0 last +\d+ +-?[\d.]+ +\d+ +(-[\d.]+)", scale=-1),
+          printed(R0_NOTEBOOK, r"is \+([\d.]+) bpm from v2"),
+          printed(R0_NOTEBOOK, r"rule: within ([\d.]+)")),
+    claim(REPORT, "as a difference of medians, {41.6} against {27.5} ms.",
+          printed(MRNIRP_STORE, r"\(section 8: ([\d.]+) and [\d.]+\)"),
+          printed(MRNIRP_STORE, r"\(section 8: [\d.]+ and ([\d.]+)\)")),
+
+    # 11. Limitations and open questions.
+    claim(REPORT, "with {13} of {296} above 100, and the app reports none of the\nECG-Fitness "
+                  "recordings above {120} bpm",
+          summary(VITALVIDEOS, "reference_hr", "above_100"),
+          summary(VITALVIDEOS, "reference_hr", "n"), refused("above_bpm")),
+    claim(REPORT, "UBFC-rPPG's regression set, at {90}-{123} bpm, reads low on average ({−0.78} "
+                  "bpm)",
+          computed(lambda repo: min(regression_references(repo))),
+          computed(lambda repo: max(regression_references(repo))),
+          summary(UBFC_REGRESSION, "mean_error")),
+    claim(REPORT, "Speech raises\nUBFC-Phys's window MAE from {6.97} to {22.26} bpm",
+          phys("T1", "window", "mae"), phys("T2", "window", "mae")),
+    claim(REPORT, "v2 held its accuracy down to {24} fps in\nNB_P3_38, below the {27} fps flag",
+          summary(FRAME_RATE, "verdict", "lowest_holding_rate"), setting("MIN_FPS_ACCEPT")),
 ]
 
 EXEMPT = [

@@ -442,15 +442,139 @@ more breaths/min. Talking, movement, lying down and children are untested.
 
 ## 10. Failure analyses and traps
 
-*Not yet written.*
+Five failures bound where a reading can be trusted. Eight traps follow: errors that raised no
+exception and produced numbers that looked right, each found only by checking against a second
+source.
+
+### Where the reading fails
+
+**Exercise.** During exercise both estimators lock onto the rhythm of the head's movement and
+report it as a heart rate, with full confidence. In an exploratory analysis of the ECG-Fitness
+windows the benchmark scored as confidently wrong, 86% of PhysNet's on the bike and elliptical sat
+within 5 bpm of the face box's movement rhythm, or of twice or half of it, and 71% of those in
+rowing sat on the rhythm itself. The motion gate (§7, Figure 3) answers this by refusing the
+capture; nothing corrects the reading.
+
+**MCD-rPPG's ceiling.** v2 reads MCD-rPPG's validation subjects at 6.84 bpm, against 3.08 on DLCN
+and 3.13 on UBFC-rPPG, and the first screen's five architectures, trained with the
+frequency-matching loss (§6), scored between 10.49 and 20.77 bpm on it. The cause is not known.
+
+**In-vehicle video.** Zero-shot on PhysDrive, v2 scores 27.79 bpm MAE with a bias of +24.82 bpm and
+a Pearson r of 0.11: it does not track the reference. Training with PhysDrive lowered that to 19.19
+but raised MCD-rPPG from 6.84 to 13.98 and UBFC-rPPG from 3.13 to 22.61 (NB_P3_18), so no version
+of the model is usable in a moving vehicle.
+
+**Skin tone, with site.** On VitalVideos-WW, type 6 is almost entirely the one outdoor site, where
+79% of recordings were reported against 98-99% indoors. Window MAE at type 6 is 10.45 bpm against
+0.47-1.02 at types 1-4, and the gates keep most of that out of the reported values (§7, Figure 2).
+Skin tone, site and lighting cannot be separated in this set, so a claim about skin tone needs an
+independent one.
+
+**Two estimators wrong together.** On UBFC-Phys at rest, in 256 of 3474 windows (7.4%, in 22
+recordings) PhysNet and POS agree within 5 bpm while both miss the wrist reference by more than 20.
+A review (NB_P3_26) found the reference sound in the five worst recordings and no reference file
+swapped. Three recordings carry a timing offset of about 4.6 s (for s1, shifting removes most of
+the error, a median 16.7 to 2.0 bpm), and in four both camera methods fail, a median 18 to 36 bpm
+off, for a reason not identified. The cross-check cannot flag a failure it shares, so its agreement
+is not corroboration.
+
+### Traps that produced plausible numbers
+
+**A frame rate taken from the file.** Three of the MCD-rPPG subset's 12 videos declare 24 fps while
+the reference clock puts their frames at 29.5-29.8 fps, and their timestamps repeat the declared
+rate, so no check of the timestamps can see it. Read at the declared rates, four recordings of
+those subjects all came out `ok`, a mean 16.0 bpm off with a Pearson r of 0.11; read at the clock's
+rates, 0.38 bpm. Spectral confidence cannot detect a wrong time base, which is why the acquisition
+rate is a hard gate and every rate is taken from the frames' timestamps or a reference clock.
+
+**A reference parsed as written.** ECG-Fitness's device heart rate is a signed byte, so rates above
+127 bpm are stored as negative numbers: per-session medians reach 153 bpm only after unwrapping.
+Its reference clock starts 8.8 to 1367.3 s before the video (median 18.7 s), so assuming the two
+begin together pairs frames with the wrong beats; one session's reference holds an unparsable row
+and was set aside (NB_P3_28).
+
+**An alias computed wrongly.** The first phase dropped ECG-Fitness's halogen sessions because the
+lamps' flicker was thought to alias into the heart-rate band. A 50 Hz supply makes a lamp ripple at
+100 Hz, which at the measured frame rates aliases to 9.95-12.63 Hz, far above the 0.66-3.0 Hz
+cardiac band, and a probe found at most 0.0092 of the power in that band, against 0.21-0.29 for a
+synthetic ripple planted as a positive control. The dropped sessions were the best lit, brighter in
+6 of 6 matched pairs (NB_P3_28).
+
+**A lag chosen by its largest correlation.** Checking POS against VitalVideos-WW's labels, the
+store first took the lag with the largest |r|. With the video about 0.1 s behind the label, the
+opposite-sign peak half a beat later scores nearly as high; it won in 30 of 300 recordings, which
+then looked like polarity failures (NB_P3_27). Searching only for the known sign corrected them.
+
+**A split recomputed from an index.** Re-deriving a split by shuffling whatever a later run had
+indexed put most of the regression set's subjects into training (§4, §6). Splits are now frozen as
+files before training.
+
+**A numeric format chosen for speed.** Trained in bfloat16, R0 read 6.54 bpm scored in float32,
+where the same seed trained in float16 read 5.61 (NB_P3_30, NB_P3_31). Scoring in bfloat16 lowered
+the figure by 0.09, enough for the reproduction check to pass at +0.95 against a rule of 1.0 (§6).
+
+**An interval over the wrong unit.** An interval that resampled subjects with the models fixed
+called one training recipe better than another, but it also separated seeds of the same recipe;
+resampling the runs as well removed the apparent effect (§6).
+
+**A difference of two medians.** NB_P3_35 put the cost of the app's 8-bit crop in beat timing on
+MR-NIRP Indoor as a difference of medians, 41.6 against 27.5 ms. Both were one recording's figures,
+read at an alignment that ties across several grid steps (NB_P3_36). Per-recording differences and
+counts are quoted instead; SDNN and RMSSD are built from intervals, so the offset does not reach
+them.
 
 ## 11. Limitations and open questions
 
-*Not yet written.*
+The evidence is narrower than the app's reach. Every held-out heart-rate result is lossless lab
+video read through the app's own code. The only live captures with a committed record are the
+author's paced breathing captures, which are device testing; no committed device test of heart rate
+exists, and one operator tested the live page.
+
+Every held-out set is of people at rest, so elevated heart rate is untested: VitalVideos-WW's
+references stay below 120 bpm, with 13 of 296 above 100, and the app reports none of the
+ECG-Fitness recordings above 120 bpm, most of them exercise. What evidence exists points one way:
+UBFC-rPPG's regression set, at 90-123 bpm, reads low on average (−0.78 bpm), with its largest error
+on its fastest subject. Skin tone is characterised only within a site confound. Speech raises
+UBFC-Phys's window MAE from 6.97 to 22.26 bpm, and motion, poor light and backlighting degrade the
+signal; the face box is frozen for the capture, so a subject who moves leaves the crop. For the
+breathing reading, children, lying down and talking were not tested.
+
+The acquisition-rate gates are where they were set. v2 held its accuracy down to 24 fps in
+NB_P3_38, below the 27 fps flag, while at 22 and 20 fps, not yet refused, a few recordings were
+read confidently low. Neither threshold was moved: moving one needs its own rule, new regression
+baselines and phone captures.
+
+Open questions, each needing data the project does not hold:
+
+- an independent webcam test with a breathing reference, the condition for turning the breathing
+  reading on by default;
+- a set with elevated heart rates and a concurrent reference;
+- skin tone on a set where it is not confounded with site and lighting;
+- why MCD-rPPG reads worse than the other corpora, and why UBFC-Phys at rest reads high, the
+  opposite direction to the under-read at high rates;
+- whether a training objective aimed at beat timing recovers pulse-rate variability.
 
 ## 12. Reproducibility
 
-*Not yet written.*
+The repository holds what is needed to check every result, short of the datasets.
+
+- **Figures.** Every figure in this report, the README and the model card is held by a test to the
+  committed file it comes from, or exempted with its reason (§6). The two charts are drawn by a
+  script from committed summaries, each carrying a digest of the values it shows, which a test
+  recomputes.
+- **Runs.** Each evaluation writes a JSON summary with the commit it ran at, the weights' hash and
+  its settings. The notebooks are committed with their outputs, the splits are frozen as files
+  (`Data/phase3_split.csv`, `Data/vitalvideos_split.csv`), and Appendix A grades, for each rule,
+  what the history shows about when it was fixed.
+- **Environment.** The runtime requirements are pinned, with the workstation's full environment as
+  a lock file. `scripts/fetch_assets.py` fetches the face model and v2's weights from pinned
+  sources and checks each by SHA-256, and `python -m app.live_vitals demo` runs the whole path on a
+  synthetic face, with no dataset or camera.
+- **Tests.** Continuous integration runs the suite on every push, on a clean runner without a GPU,
+  fetching the face model by its hash; the end-to-end tests that need model weights are skipped
+  there.
+- **Data.** No dataset is distributed. The checks read each one from a data root outside the
+  repository, and `docs/data_sources.md` says where each comes from and on what terms.
 
 ## Statements
 
