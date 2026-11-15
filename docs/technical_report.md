@@ -266,7 +266,86 @@ to them the same way.
 
 ## 7. Heart rate
 
-*Not yet written.*
+### Where it reports, and how far off
+
+Table 4 gathers PhysNet v2's results through the app's own code. On VitalVideos-WW, which v2
+never trained on, the readings it marked `ok` were 0.37 bpm from the reference on average (249
+of the 252 `ok` recordings have a reference reading). UBFC-Phys at rest is harder, at 6.97 bpm
+window MAE against a wrist reference, in video recorded at about 35 fps that the app does not
+decimate, so each window spans less time than in training. Speech and arithmetic raise the error
+two to three times, and even at rest the two estimators sometimes agree while both miss (§10).
+The MCD-rPPG subset reproduces through the app at 1.34 bpm window MAE, but half its subjects were
+trained on, so it shows the pipeline intact rather than held-out accuracy. The UBFC-rPPG
+regression set serves the same purpose: 1.24 bpm mean window MAE, with 6 of its 8 subjects
+trained on, re-read through the app's capture path by a check that fails on any drift from a
+committed baseline. Every held-out set here is of people at rest, with few high heart rates
+among them, so elevated heart rate is untested (§11).
+
+*Table 4. PhysNet v2 through the app's own code, bpm. Reported counts are over the recordings
+with an accepted reference; window MAE compares each window's reading with its reference,
+recording MAE each reported value with its recording's reference.*
+
+| Set | Kind | Reported | Window MAE | Recording MAE |
+| --- | --- | ---: | ---: | ---: |
+| UBFC-Phys, rest | held out | 54 of 54 | 6.97 | 3.93 |
+| UBFC-Phys, speech | held out | 27 of 33 | 22.26 | 12.95 |
+| UBFC-Phys, arithmetic | held out | 40 of 41 | 15.86 | 6.42 |
+| VitalVideos-WW | zero-shot | 272 of 296 | 3.12 | 0.62 |
+| MCD-rPPG subset | drift check | 12 of 12 | 1.34 | 0.25 |
+
+### Refusal shows up as coverage
+
+![Two column charts by Fitzpatrick skin type, PhysNet v2 beside POS: the share of recordings each reported, and the mean absolute error of the reported readings](images/report/vitalvideos_skin_type.svg)
+
+*Figure 2. VitalVideos-WW by Fitzpatrick skin type, zero-shot: the share of recordings each
+estimator reported, and the mean absolute error of the reported readings that have a reference.
+Type 6 comes almost entirely from the one outdoor site.*
+
+On VitalVideos-WW the app withholds readings on the darkest skin rather than report wrong ones
+(Figure 2). PhysNet v2 reported 61% of type-6 recordings against 96-100% at types 1-5, and its
+reported values were 2.1 bpm off on average at type 6, against 0.3-0.6 bpm at types 1-5. POS
+withheld more, reporting 28% at type 6, and was 0.6 bpm off where it did report. Because type 6
+is almost entirely one outdoor site, these gradients are skin tone, site and lighting together,
+and this data cannot separate them (§10).
+
+### Exercise is refused, not read
+
+![Stacked bars for speaking, rowing, and bike and elliptical: recordings refused at capture, withheld for too few clean windows, reported within 10 bpm, and reported more than 10 bpm off](images/report/ecg_fitness_activity.svg)
+
+*Figure 3. ECG-Fitness's primary set of 80 recordings, by activity: what the app does with each.
+The split of the reported readings by their error is a view the benchmark's rule did not fix in
+advance.*
+
+ECG-Fitness tests refusal only, under a protocol fixed before its run (NB_P3_29). During exercise
+both estimators read the head's movement rhythm as a pulse, with full confidence (§10), so the
+question is whether the app declines. With the motion gate, calibrated on still recordings only,
+it refuses 27 of 28 bike and elliptical recordings and 12 of 19 rowing ones, and keeps every
+right reading at rest (Figure 3). One wrong reading with status `ok` remains, in rowing, whose
+forward-back motion the gate does not measure. ECG-Fitness shaped the gate's design, so this
+result confirms the gate rather than testing it.
+
+### Robustness, under rules fixed before the runs
+
+Three further checks ran under one rule fixed before them (NB_P3_38), on VitalVideos-WW through
+the app's code. Below 60 bpm, v2 kept a reading within 10% of the reference in 64% of windows,
+against 86% at 65-90 bpm: inconclusive against the 10-point bar, its visible failure a window
+read near twice the rate. Re-encoded at the app's recorder setting, 9 of 10 recordings kept
+their reading within 0.72 bpm and one marginal recording lost it: inconclusive, while POS lost
+6 of 10. Thinned from 60 fps crops and told the true rate, v2 holds down to 24 fps, below the
+27 fps flag; at 22 and 20 fps the result is unresolved. No gate was moved.
+
+### v3: more accurate, not more often
+
+Retraining v2's recipe with the 240 VitalVideos-WW training subjects added (arm A, NB_P3_31)
+improved the 60 held-out subjects by 1.39 bpm (95% t interval counting runs and subjects, 0.63
+to 2.15), and those at Fitzpatrick 5-6 by 2.25 bpm, while the guards on v2's own validation held
+(shared −0.08, MCD +0.06). Whether that gain reaches the app was then tested under a rule fixed
+before the run (NB_P3_32): at Fitzpatrick 5-6, v3 had to report a net 2 more of the 23
+held-out recordings than v2, losing at most one. It reported one more, 21 against 20, with no wrong
+readings from either and a smaller error where both reported, 0.42 against 0.70 bpm. The primary
+was not met, so v2 stays the default and v3 a registered candidate: its gain reaches the app as
+accuracy, not as coverage. On ECG-Fitness it gave 16 wrong readings against v2's 14, within the
+rule's margin of two.
 
 ## 8. Pulse-rate variability
 
