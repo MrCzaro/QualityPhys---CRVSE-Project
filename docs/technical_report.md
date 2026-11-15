@@ -193,9 +193,10 @@ phone. PhysNet gives up 0.96 bpm for that. Hyperparameter searches on PhysNet an
 not beat their untuned baselines (NB_P3_19). UBFC-rPPG's part of the score barely separates the
 models: it rests on 7 validation subjects, and two pairs of models score identically on it.
 
-*Table 3. Shared validation MAE, bpm, with each loss.*
+*Table 3. Shared validation MAE, bpm, with each loss. The earlier loss is the frequency-matching
+one, except PhaseNet's own.*
 
-| Model | Frequency-matching loss | Signal-to-noise loss |
+| Model | Earlier loss | Signal-to-noise loss |
 | --- | ---: | ---: |
 | PhysNet | 7.31 | 5.22 |
 | PhysFormer | 9.71 | 5.63 |
