@@ -91,9 +91,14 @@ def exempt(doc, quote, reason):
 
 README = "README.md"
 CARD = "docs/model_card.md"
+REPORT = "docs/technical_report.md"
 
 # The stretches the coverage scan reads: (document, first heading, the heading after the last).
-SCANNED = [(README, None, None), (CARD, None, None)]
+# The technical report is read whole but for its References, whose numbers are bibliographic;
+# test_report_citations.py holds its dataset references to data_sources.md instead. The
+# report's own claims and exemptions are in claims_report.py.
+SCANNED = [(README, None, None), (CARD, None, None),
+           (REPORT, None, "## References"), (REPORT, "## Appendix A", None)]
 
 # Committed results.
 UBFC_PHYS = "Data/ubfc_phys_eval/summary_hr_physnet_v2.json"

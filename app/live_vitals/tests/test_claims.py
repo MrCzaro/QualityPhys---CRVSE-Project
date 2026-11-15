@@ -1,7 +1,8 @@
 """Every figure in the scanned parts of the project's documents, held to its source.
 
-The registry is claims.py. These tests read committed files only - documents, JSON summaries,
-notebooks, CSVs and the app's own code - so they need no dataset and run anywhere.
+The registry is claims.py, with the technical report's claims in claims_report.py. These tests
+read committed files only - documents, JSON summaries, notebooks, CSVs and the app's own code -
+so they need no dataset and run anywhere.
 """
 import csv
 import importlib
@@ -13,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from app.live_vitals.tests import claims as registry
+from app.live_vitals.tests import claims_report as report
 
 REPO = Path(__file__).resolve().parents[3]
 # A figure as written: a sign only where it cannot be a hyphen inside a range or a name, the
@@ -132,7 +134,8 @@ def agrees(figure, actual):
     return abs(actual - written) <= 0.5 * 10 ** -decimals + 1e-9 * max(1.0, abs(written))
 
 
-CLAIMS = registry.CLAIMS
+CLAIMS = registry.CLAIMS + report.CLAIMS
+EXEMPT = registry.EXEMPT + report.EXEMPT
 
 
 @pytest.mark.parametrize("item", CLAIMS, ids=lambda c: f"{c.doc}:{plain(c.quote)[:50]}")
@@ -169,7 +172,7 @@ def covered(doc):
         if start is not None:
             for offset, figure in braced(item.quote):
                 marked.add((start + offset, start + offset + len(figure)))
-    for item in registry.EXEMPT:
+    for item in EXEMPT:
         start = located(item) if item.doc == doc else None
         if start is not None:
             exempt.append((start, start + len(plain(item.quote))))
@@ -202,6 +205,6 @@ def test_every_figure_is_claimed_or_exempt(doc, first, after):
 
 
 def test_every_exemption_says_why():
-    for item in registry.EXEMPT:
+    for item in EXEMPT:
         where(item)
         assert len(item.reason) > 10, f"{item.doc}: {plain(item.quote)!r} needs a reason"
