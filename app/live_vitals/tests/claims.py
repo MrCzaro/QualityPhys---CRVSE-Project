@@ -1537,9 +1537,9 @@ CLAIMS = README_CLAIMS + CARD_1 + CARD_2 + CARD_3
 LICENCE = "a licence's version, not a figure"
 
 EXEMPT = [
-    exempt(README, "![The app after a 60-second capture: heart rate 51.0 bpm with status ok; "
-                   "measurement quality with confidence 0.77, 11 of 21 windows used and a 29.9 fps "
-                   "capture rate; POS at 50.8 bpm as the classical cross-check; and the "
+    exempt(README, "![The app after a 60-second capture: heart rate 64.8 bpm with status ok; "
+                   "measurement quality with confidence 0.91, 21 of 21 windows used and a 30.0 fps "
+                   "capture rate; POS at 64.5 bpm as the classical cross-check; and the "
                    "per-window trend]",
            "the screenshot's alt text reads out one capture's screen: an illustration, not a "
            "result"),

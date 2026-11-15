@@ -50,7 +50,7 @@ variability was tested and not confirmed (see *What It Cannot Do*), and respirat
 confirmed on lab video from the motion of the torso, is read only behind a switch (see
 *Respiratory rate, behind a switch*, below).
 
-![The app after a 60-second capture: heart rate 51.0 bpm with status ok; measurement quality with confidence 0.77, 11 of 21 windows used and a 29.9 fps capture rate; POS at 50.8 bpm as the classical cross-check; and the per-window trend](docs/images/app_result.png)
+![The app after a 60-second capture: heart rate 64.8 bpm with status ok; measurement quality with confidence 0.91, 21 of 21 windows used and a 30.0 fps capture rate; POS at 64.5 bpm as the classical cross-check; and the per-window trend](docs/images/app_result.png)
 
 *One resting capture. Hollow points in the trend are windows the quality gates discarded,
 and the dashed line is the reported median. One capture is an illustration, not
