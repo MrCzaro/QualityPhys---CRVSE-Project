@@ -178,7 +178,91 @@ trained with VitalVideos-WW added, is registered beside it (§7).
 
 ## 6. Methods
 
-*Not yet written.*
+### Choosing the model
+
+Seven architectures were trained on one pipeline, with the same stores, loader and augmentation,
+and compared on cross-subject validation error over the three training corpora (the shared
+score). Two findings decided the choice. The loss mattered more than the architecture: replacing
+a frequency-matching term with a signal-to-noise term moved three of the four architectures it
+was tried on by more than the gap between architectures (Table 3). Only PhaseNet ran both losses
+on one validation split; the other pairs also cross a change of split, 148 subjects against 157
+with 66 in both, so their gaps mix the loss with the split. And size and speed were criteria from
+the start: RhythmFormer, trained with the new loss only, scored best at 4.26 bpm, but it has 4.3×
+PhysNet's parameters and its inference does not fit a capture-then-analyse loop on a laptop or a
+phone. PhysNet gives up 0.96 bpm for that. Hyperparameter searches on PhysNet and RhythmMamba did
+not beat their untuned baselines (NB_P3_19). UBFC-rPPG's part of the score barely separates the
+models: it rests on 7 validation subjects, and two pairs of models score identically on it.
+
+*Table 3. Shared validation MAE, bpm, with each loss.*
+
+| Model | Frequency-matching loss | Signal-to-noise loss |
+| --- | ---: | ---: |
+| PhysNet | 7.31 | 5.22 |
+| PhysFormer | 9.71 | 5.63 |
+| PhaseNet | 10.32 | 6.15 |
+| RhythmMamba | 6.83 | 7.50 |
+
+### The split, recovered
+
+Training used a subject-wise split drawn with seed 42. The shipped model's split turned out not
+to be the architecture screen's: the same shuffle, run over the 785 subjects v2's training run
+indexed (PhysDrive's included, to score it zero-shot), held out 157 subjects, where the screen
+had held out 148 of 739. This was found by replaying both shuffles offline from the committed
+processing logs; each replay reproduces its notebook's printout exactly. v2's split is now frozen
+in `Data/phase3_split.csv`, and every evaluation states where its subjects sit in it, which is
+how the regression set's trained-on subjects came to light (§4).
+
+### Reproducing training before changing it
+
+Before any new training recipe, the training path was checked by retraining v2's recipe (R0,
+NB_P3_30) against a decision rule stated in that notebook: a last-epoch shared score within 1.0
+bpm of v2's. R0 passed narrowly, at 6.45 against v2's 5.50, and the gap was traced to its
+arithmetic: R0 had trained in bfloat16, and three seeds retrained in float16, as v2 was, ended at
+5.49 to 5.61 (NB_P3_31).
+
+Run-to-run noise then set what a comparison of recipes could resolve. The next recipe, R, aligned
+two corpora's labels to their video and masked MCD-rPPG's Pearson term, whose label lag could
+not be read. The interval R's rule used resamples subjects with the trained models fixed, and
+that interval excludes zero for 3 of 6 seed pairs of one recipe: it measures the sampling of
+subjects, not the spread between training runs. The rule called R better; with the seeds counted
+as well, R − R0 is −0.16 bpm (95% −0.48 to +0.16), no measurable effect. R's recipe with
+VitalVideos-WW's 240 training subjects added is the v3 candidate (§7).
+
+### Evaluation through the app's own code
+
+Every evaluation from §7 on runs through the code the app runs: recorded video through
+`crops_from_video`, and the evaluation stores, which keep the app's own crop, through a runner
+that reads every registered estimator with the app's readout and gates. The reference heart rate
+is read from the reference signal over the same frames, and each window is paired with its
+reference by its start frame. Two errors are given: window MAE, each window's reading against its
+reference, and recording MAE, each reported value against its recording's reference. A refused
+capture counts as not reporting, never as an error, so coverage is given beside accuracy; when two
+estimators are compared, it is on the windows both read. Every interval is a 95% interval, and
+how it was computed is stated with it. Each set is labelled by what it can show: held out
+(never trained on), zero-shot (a corpus the model never saw), forced readings (the app's gates
+bypassed, so the figure measures the method rather than the app), or a drift check (subjects a
+model trained on).
+
+### Rules fixed before runs
+
+Where a decision rests on a result, its rule was written before the run, as Part 0 of the
+notebook that holds it: the question, the data, one primary measure, the bar it must clear, and
+the word each outcome would earn: confirmed, not confirmed or inconclusive. The verdict then uses
+the word the rule fixed, whichever way it fell. Six notebooks hold such rules (NB_P3_29, 32, 37,
+38, 40 and 41). Appendix A gives each one's commits and grades how firmly the repository's
+history shows that the rule came first; R0's and R's rules, committed with their results, are
+not counted among them.
+
+### The claims check
+
+Every figure in the README, the model card and this report is pinned in the test suite to the
+committed file it comes from: a summary an evaluation script wrote, a value a committed notebook
+printed, a constant of the app's code, or a split file or processing log. A test fails when a
+written figure is not a correct rounding of its source, and when a decimal, a percentage or a
+count has neither a source nor a stated exemption. The suite runs on every push, so a summary
+re-run with a different result breaks every document that quotes it until the document is
+corrected. The two charts in §7 carry the hash of the values they were drawn from and are held
+to them the same way.
 
 ## 7. Heart rate
 
