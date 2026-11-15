@@ -8,13 +8,15 @@ import math
 import re
 
 from app.live_vitals.tests.claims import (
-    FRAME_RATE, LEVEL, LICENCE, LOW_HR, MCD_SUBSET, PHASENET, PHYSFORMER_V2, REPORT,
-    RESPIRATION, RHYTHMFORMER, RHYTHMMAMBA_V2, SCREEN_PHYSFORMER, SCREEN_PHYSNET,
-    SCREEN_RHYTHMMAMBA, SPLIT, TORSO, UBFC_REGRESSION, V2, VITALVIDEOS, VITALVIDEOS_REPORTING_POS,
-    VITALVIDEOS_SPLIT, activity, best_shared, claim, computed, constant, counted, defined,
-    derived, exempt, in_both_validation_sets, mcd_subset, phys, physnet_parameters, printed,
-    refused, reporting, rhythmformer_parameters, rung, same, screen_best, screen_subjects,
-    screen_validation, setting, subjects, subset, summary, total, trained, ubfc_regression, worse)
+    BREATHING, BREATHING_DEV, CRITERION, FRAME_RATE, FROM_VIDEO, LEVEL, LICENCE, LOW_HR,
+    MCD_SUBSET, PACED, PHASENET, PHYSFORMER_V2, REPORT, RESPIRATION, RHYTHMFORMER, RHYTHMMAMBA_V2,
+    SAMPLING_CEILING, SCREEN_PHYSFORMER, SCREEN_PHYSNET, SCREEN_RHYTHMMAMBA, SPLIT, TORSO,
+    UBFC_REGRESSION, V2, VARIABILITY, VITALVIDEOS, VITALVIDEOS_REPORTING_POS, VITALVIDEOS_SPLIT,
+    activity, best_shared, claim, computed, constant, constant_share, counted, defined, derived,
+    developed, exempt, in_both_validation_sets, mcd_subset, off_pace, phys, physnet_parameters,
+    printed, readout_a, refused, reporting, rhythmformer_parameters, rung, same, screen_best,
+    screen_subjects, screen_validation, setting, stage, stationary, subjects, subset, summary,
+    total, trained, ubfc_regression, worse)
 
 # The processing logs of the stores outside the training split, one row per recording.
 VITALVIDEOS_LOG = "Data/processing_log_vitalvideos_phase3.csv"
@@ -31,6 +33,12 @@ BATTERY = "NB_P3_32_App_Level_Battery.ipynb"
 TABLE_4 = (("recording", "n"), ("n_recordings",), ("window", "mae"), ("recording", "mae"))
 # The corpora v2's training run indexed: its three training corpora and PhysDrive, zero-shot.
 V2_RUN = ("DLCN", "MCD", "UBFC-rPPG", "PhysDrive")
+# v2's beats on MR-NIRP Indoor, scored as Rice iPPG's were.
+MRNIRP_HRV = "Data/mrnirp_hrv_eval/summary_hr_physnet_v2_crop-frames.json"
+# The 10% the discovery runs on Rice iPPG and MR-NIRP Indoor scored against (their within_10).
+DISCOVERY = "the agreement criterion of the discovery runs"
+# Figures of cleared software, quoted from the FDA 510(k) summaries the report cites.
+CLEARED = "a cleared device's figure, from the FDA 510(k) summary cited beside it"
 
 
 def recordings(dataset):
@@ -73,6 +81,23 @@ def arm_a(row, group=1, ending="", scale=1.0):
 def battery(pattern, group=1):
     """A figure NB_P3_32 printed in its verdict."""
     return printed(BATTERY, pattern, group=group)
+
+
+def still(*keys, scale=1.0):
+    """A result of MR-NIRP Indoor's still recordings."""
+    return summary(MRNIRP_HRV, "by_activity", "still", *keys, scale=scale)
+
+
+def spans_within(scored, measure):
+    """How many still recordings had `measure` within 10% of the oximeter's: the share times
+    the spans; `scored` is stationary (Rice iPPG) or still (MR-NIRP Indoor)."""
+    return derived(lambda share, n: share * n, scored("whole", measure, "within_10"),
+                   scored("whole", "n_spans"))
+
+
+def webcam(dataset, pattern):
+    """A figure of NB_P3_41's framing check on one dataset's webcam videos."""
+    return printed(PACED, rf"webcam: {dataset} +{pattern}")
 
 
 CLAIMS = [
@@ -305,9 +330,113 @@ CLAIMS = [
     claim(REPORT, "it gave {16} wrong readings against v2's {14}",
           battery(r"ECG-Fitness primary: wrong readings\s+v2 (\d+), v3 (\d+)", 2),
           battery(r"ECG-Fitness primary: wrong readings\s+v2 (\d+), v3 (\d+)", 1)),
+
+    # 8. Pulse-rate variability.
+    claim(REPORT, "PhysNet v2 timed beats\nto a median {8} ms against a finger oximeter, and its "
+                  "SDNN over each still recording landed within\n{10%} of the oximeter's in {8} "
+                  "of {12}; RMSSD, which weighs beat-to-beat jitter far more, did so in\n{5} of "
+                  "{12}.",
+          stationary("beats", "timing_ms", "median"), defined(DISCOVERY),
+          spans_within(stationary, "sdnn"), stationary("whole", "n_spans"),
+          spans_within(stationary, "rmssd"), stationary("whole", "n_spans")),
+    claim(REPORT, "repeated the pattern:\nSDNN within {10%} in {6} of {7} still recordings, RMSSD "
+                  "in {1} of {7}.",
+          defined(DISCOVERY), spans_within(still, "sdnn"), still("whole", "n_spans"),
+          spans_within(still, "rmssd"), still("whole", "n_spans")),
+    claim(REPORT, "took its condition and its {60}-second unit from them",
+          summary(VARIABILITY, "settings", "span_s")),
+    claim(REPORT, "on the {236} of its {300} recordings the app's gates accept",
+          summary(VARIABILITY, "funnel", "primary"), summary(VARIABILITY, "n_recordings")),
+    claim(REPORT, "v2's\n{60}-second SDNN would be confirmed if it landed within {10%} of a "
+                  "contact PPG's often enough that\nthe {95%} Wilson interval's lower bound "
+                  "reached {50%}, and not confirmed if the upper bound fell\nbelow {50%}. It "
+                  "landed within {10%} in {9.3%} of recordings ({6.2}-{13.7%}): not confirmed.",
+          summary(VARIABILITY, "settings", "span_s"),
+          summary(VARIABILITY, "settings", "tolerance", scale=100), defined(LEVEL),
+          summary(VARIABILITY, "settings", "bar_lower_bound", scale=100),
+          summary(VARIABILITY, "settings", "bar_lower_bound", scale=100),
+          summary(VARIABILITY, "settings", "tolerance", scale=100),
+          stage("ppg", "sdnn", "within_10", scale=100),
+          stage("ppg", "sdnn", "within_10_low", scale=100),
+          stage("ppg", "sdnn", "within_10_high", scale=100)),
+    claim(REPORT, "the contact PPG itself came within {10%} of the ECG in {93.6%}, against\n"
+                  "{7.6%} for v2.",
+          summary(VARIABILITY, "settings", "tolerance", scale=100),
+          summary(VARIABILITY, "camera", "floor", "within_10", scale=100),
+          stage("ecg", "sdnn", "within_10", scale=100)),
+    claim(REPORT, "a median {15} ms, while the variability at\nrest was small, a median ECG SDNN "
+                  "of {24} ms.",
+          stage("timing", "timing_ms", "median"),
+          summary(VARIABILITY, "floor", "reference_sdnn_ms", "median")),
+    claim(REPORT, "RMSSD came within {10%} in {3.0%}, below the {25%} the rule\nset for reopening "
+                  "it",
+          summary(VARIABILITY, "settings", "tolerance", scale=100),
+          stage("ppg", "rmssd", "within_10", scale=100),
+          summary(VARIABILITY, "settings", "rmssd_trigger", scale=100)),
+    claim(REPORT, "where {90%} of beats were found with {46.5} ms of jitter\nagainst an RMSSD of "
+                  "{20}-{27} ms",
+          summary(FROM_VIDEO, "methods", "physnet", "match_rate", scale=100),
+          summary(FROM_VIDEO, "methods", "physnet", "timing_ms"),
+          summary(SAMPLING_CEILING, "ecg", "rmssd_ms", "median"),
+          summary(SAMPLING_CEILING, "reference", "rmssd_ms")),
+    claim(REPORT, "resampling a contact PPG to {30} Hz costs {3%} of RMSSD when each beat's",
+          setting("TARGET_FPS"),
+          summary(SAMPLING_CEILING, "beat_times", "sub_sample", "30", "rmssd_error_share",
+                  scale=100)),
+
+    # 9. Respiratory rate.
+    claim(REPORT, "put {197} of {208} recordings with a confirmed belt within {2}\nbreaths/min, "
+                  "against {71} for the constant.",
+          developed("A", "within_2"), developed("A", "scored"), defined(CRITERION),
+          summary(BREATHING_DEV, "baseline_within_2")),
+    claim(REPORT, "tested readout A once, on the {60}\nheld-out subjects. It put {54} of the {56} "
+                  "recordings with a confirmed belt within {2} breaths/min\n({96.4%}, {95%} "
+                  "Wilson interval {87.9}-{99.0%}), against {39.3%} for the constant: confirmed.",
+          same(summary(BREATHING, "held_out", "recordings"),
+               counted(VITALVIDEOS_SPLIT, {"split": "val"}, distinct="guid")),
+          readout_a("within_2"), readout_a("scored"), defined(CRITERION),
+          readout_a("share", scale=100), defined(LEVEL), readout_a("wilson_95", 0, scale=100),
+          readout_a("wilson_95", 1, scale=100), constant_share()),
+    claim(REPORT, "Its mean\nabsolute error was {0.53} breaths/min, with {95%} limits of "
+                  "agreement of {−4.98} to {+4.32}.",
+          readout_a("mean_abs_error"), defined(LEVEL), readout_a("limits_of_agreement", 0),
+          readout_a("limits_of_agreement", 1)),
+    claim(REPORT, "Of the\nheld-out recordings, {12} were also kept as raw video. An encode at the "
+                  "app's recorder setting had\nno effect on the readings of the {11} among them "
+                  "with a confirmed belt",
+          summary(BREATHING, "ladder", "recordings"),
+          summary(BREATHING, "ladder", "rungs", "R2", "recordings")),
+    claim(REPORT, "error in all {24} readings compared, and the app's own path read all {12} raw "
+                  "held-out recordings\nwithin {0.01} breaths/min of the confirming run",
+          printed(PACED, r"code parity: (\d+) readings"),
+          same(printed(PACED, r"read at R0 (\d+) of"), printed(PACED, r"read at R0 \d+ of (\d+)"),
+               printed(PACED, r"at R2 (\d+) of"), printed(PACED, r"at R2 \d+ of (\d+)")),
+          printed(PACED, r"largest ([\d.]+) breaths/min -> PASSES")),
+    claim(REPORT, "All {20}\nlandscape webcam videos on disk leave more than the {8%} floor below "
+                  "the face box",
+          same(total(webcam("UBFC-rPPG", r"(\d+) videos"), webcam("MCD-rPPG", r"(\d+) videos")),
+               total(webcam("UBFC-rPPG", r".*?clear 8%: (\d+) of"),
+                     webcam("MCD-rPPG", r".*?clear 8%: (\d+) of"))),
+          constant(TORSO, "MIN_TORSO_SHARE", scale=100)),
+    claim(REPORT, "author, with a metronome set from {8} to {24} breaths/min, read within {1} "
+                  "breath/min of the pace",
+          defined("a pace the metronome was set to"), defined("a pace the metronome was set to"),
+          derived(lambda *off: math.ceil(max(off)),
+                  *(off_pace(pace) for pace in (8, 12, 16, 20, 24)))),
+    claim(REPORT, "it holds\n{56} lab recordings of seated adults; and its measure, within {2} "
+                  "breaths/min, was fixed",
+          summary(BREATHING, "held_out", "scored"), defined(CRITERION)),
+    claim(REPORT, "only {7} of the {56} breathe at {8} or fewer or {25} or\nmore breaths/min.",
+          total(summary(BREATHING, "held_out", "strata", "a", "belt rate", "<=8", "n"),
+                summary(BREATHING, "held_out", "strata", "a", "belt rate", ">=25", "n")),
+          summary(BREATHING, "held_out", "scored"),
+          defined("a stratum's bound"), defined("a stratum's bound")),
 ]
 
 EXEMPT = [
     exempt(REPORT, "| CC BY 4.0 |", LICENCE),
     exempt(REPORT, "| CC BY-NC-SA 4.0 |", LICENCE),
+    exempt(REPORT, "error of 1.2 breaths/min against capnography in 420 adults", CLEARED),
+    exempt(REPORT, "with 95% limits of agreement of −2.17 to\n+2.23 breaths/min over 95 subjects "
+                   "pooled", CLEARED),
 ]

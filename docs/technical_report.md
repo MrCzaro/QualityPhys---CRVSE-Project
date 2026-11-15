@@ -349,11 +349,96 @@ rule's margin of two.
 
 ## 8. Pulse-rate variability
 
-*Not yet written.*
+A camera's beats can be checked only against another pulse sensor or an ECG. The pulse reaches
+the face and the finger later than the heart's electrical beat, and that delay itself varies, so
+what a camera can measure is pulse-rate variability; heart-rate variability is a word an ECG has
+to earn.
+
+### Found on one camera
+
+On the Rice iPPG set, one laboratory camera with the app's gates bypassed, PhysNet v2 timed beats
+to a median 8 ms against a finger oximeter, and its SDNN over each still recording landed within
+10% of the oximeter's in 8 of 12; RMSSD, which weighs beat-to-beat jitter far more, did so in
+5 of 12. MR-NIRP Indoor, a second session mostly on the same camera unit, repeated the pattern:
+SDNN within 10% in 6 of 7 still recordings, RMSSD in 1 of 7. These are discovery figures from
+one rig, and the test that followed took its condition and its 60-second unit from them.
+
+### Not confirmed on an independent set
+
+A rule fixed before any camera beat was computed on VitalVideos-WW (NB_P3_37) tested the finding
+on the 236 of its 300 recordings the app's gates accept with a usable, unflagged ECG. v2's
+60-second SDNN would be confirmed if it landed within 10% of a contact PPG's often enough that
+the 95% Wilson interval's lower bound reached 50%, and not confirmed if the upper bound fell
+below 50%. It landed within 10% in 9.3% of recordings (6.2-13.7%): not confirmed. The reference
+was not the problem, since the contact PPG itself came within 10% of the ECG in 93.6%, against
+7.6% for v2. The beats were found but timed loosely, a median 15 ms, while the variability at
+rest was small, a median ECG SDNN of 24 ms. RMSSD came within 10% in 3.0%, below the 25% the rule
+set for reopening it, so it stays closed. The app reports no variability, and the Rice result
+stands for that rig only.
+
+### What it was not
+
+An earlier negative on the MCD-rPPG subset, where 90% of beats were found with 46.5 ms of jitter
+against an RMSSD of 20-27 ms, was a property of that capture rather than of the model. Nor is
+the frame rate the limit: resampling a contact PPG to 30 Hz costs 3% of RMSSD when each beat's
+position is refined between samples. Averaging overlapping windows of the model barely helps,
+because their errors are strongly correlated; a training objective aimed at beat timing is
+untried.
 
 ## 9. Respiratory rate
 
-*Not yet written.*
+### An earlier negative, reopened
+
+The project's first test of breathing from the face (NB_P3_01) compared classical facial signals
+with MCD-rPPG's breathing-rate label and found nothing. A later review found that neither of its
+references could tell a working method from a constant: the label is a whole-number spot value,
+and the beat-timing comparison used an ECG taken at a separate stand rather than with the video.
+The verdict was revised to inconclusive, and the question moved to the one dataset in hand with a
+breathing reference recorded with the video: VitalVideos-WW's waist belt.
+
+### Developed on one split, confirmed on the other
+
+Six camera readouts were developed on VitalVideos-WW's training split (NB_P3_39). Only the motion
+of the torso in the whole frame beat a constant at the training median: readout A, the principal
+components of the torso's pixels, put 197 of 208 recordings with a confirmed belt within 2
+breaths/min, against 71 for the constant. Head motion in the face crop, and the face's colour
+intensity, pulse amplitude and pulse-rate swing, did not beat it, so the chest must be in view.
+
+A rule fixed before any held-out frame was read (NB_P3_40) then tested readout A once, on the 60
+held-out subjects. It put 54 of the 56 recordings with a confirmed belt within 2 breaths/min
+(96.4%, 95% Wilson interval 87.9-99.0%), against 39.3% for the constant: confirmed. Its mean
+absolute error was 0.53 breaths/min, with 95% limits of agreement of −4.98 to +4.32. Of the
+held-out recordings, 12 were also kept as raw video. An encode at the app's recorder setting had
+no effect on the readings of the 11 among them with a confirmed belt, but close-up phone
+recordings of the same people left too little torso below the face to read half of them.
+
+### Through the app's own code
+
+Through the app (NB_P3_41), readout A's copy in the app matched the original to within rounding
+error in all 24 readings compared, and the app's own path read all 12 raw held-out recordings
+within 0.01 breaths/min of the confirming run, lossless and at the recorder setting. All 20
+landscape webcam videos on disk leave more than the 8% floor below the face box, and on the
+training split the smallest third of torso regions cost no accuracy. Five paced captures of the
+author, with a metronome set from 8 to 24 breaths/min, read within 1 breath/min of the pace:
+device testing, not validation.
+
+### Context, and the switch
+
+Cleared software that reads breathing from the same signal shows what accuracy a regulator has
+accepted. FaceHeart's FH Vitals SDK-RR reads chest-wall movement and reported a root-mean-square
+error of 1.2 breaths/min against capnography in 420 adults, under a claim of 2 or less [14].
+Presage's SmartSpectra reads the upper torso's movement, with 95% limits of agreement of −2.17 to
++2.23 breaths/min over 95 subjects pooled, against an acceptance bound of 3 [15]; its predicate,
+Oxehealth Vital Signs, reads chest-wall movement with a root-mean-square error of 2 [15, 16].
+NB_P3_40 is not comparable with these: its reference is a waist belt, not capnography; it holds
+56 lab recordings of seated adults; and its measure, within 2 breaths/min, was fixed before the
+run for its own question. It supports no device claim.
+
+The breathing reading therefore stays off by default, and turns on only when an independent
+webcam test with a breathing reference confirms it; no such test is in hand. Until then the app
+offers it behind a switch for research. Its evidence is lab video of seated, still adults with
+the chest in frame; the cohort leans young, and only 7 of the 56 breathe at 8 or fewer or 25 or
+more breaths/min. Talking, movement, lying down and children are untested.
 
 ## 10. Failure analyses and traps
 
@@ -424,6 +509,16 @@ Biomedical Engineering*, 60(10):2878-2886, 2013.
 
 [13] Z. Yu, X. Li, G. Zhao. "Remote Photoplethysmograph Signal Measurement from Facial Videos Using
 Spatio-Temporal Networks." *Proceedings of the British Machine Vision Conference (BMVC)*, 2019.
+
+[14] U.S. Food and Drug Administration. 510(k) summary K243966: FaceHeart Vitals Software
+Development Kit (FH vitals SDK-RR), FaceHeart Corp., 2025.
+https://www.accessdata.fda.gov/cdrh_docs/pdf24/K243966.pdf
+
+[15] U.S. Food and Drug Administration. 510(k) summary K254169: SmartSpectra Vital Signs Monitor
+1.0, Presage Technologies, 2026. https://www.accessdata.fda.gov/cdrh_docs/pdf25/K254169.pdf
+
+[16] U.S. Food and Drug Administration. 510(k) summary K211906: Oxehealth Vital Signs, Oxehealth
+Limited, 2021. https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211906.pdf
 
 ## Appendix A. The rules, and when each was fixed
 
