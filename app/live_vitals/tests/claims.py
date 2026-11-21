@@ -532,6 +532,33 @@ CRITERION = "the agreement criterion, fixed before the run"
 LEVEL = "the confidence level of the interval"
 
 README_CLAIMS = [
+    # The opening: the evidence ladder, rung by rung.
+    claim(README, "| Lab video | cross-subject validation in training: {5.22} bpm shared MAE | "
+                  "developed on VitalVideos-WW's training split ({197} of {208} within {2} "
+                  "breaths/min), confirmed on its held-out split under a rule fixed before the "
+                  "run ({54} of {56}) | Rice iPPG, one laboratory camera, gates bypassed: SDNN "
+                  "within {10%} in {8} of {12} |",
+          best_shared(V2, "baseline"), developed("A", "within_2"), developed("A", "scored"),
+          defined(CRITERION), readout_a("within_2"), summary(BREATHING, "held_out", "scored"),
+          defined(CRITERION),
+          derived(lambda share, n: share * n, stationary("whole", "sdnn", "within_10"),
+                  stationary("whole", "n_spans")),
+          stationary("whole", "n_spans")),
+    claim(README, "| The app's own code | held-out lab video: UBFC-Phys at rest {6.97} bpm, "
+                  "VitalVideos-WW {3.12} bpm window MAE | the app's path reads the {12} raw "
+                  "held-out recordings within {0.01} breaths/min of the confirming run | "
+                  "VitalVideos-WW, a rule fixed before the run: {9.3%} within {10%} of a contact "
+                  "PPG - not confirmed |",
+          phys("T1", "window", "mae"), summary(VITALVIDEOS, "sets", "primary", "window", "mae"),
+          same(printed(PACED, r"read at R0 (\d+) of"), printed(PACED, r"read at R0 \d+ of (\d+)")),
+          printed(PACED, r"largest ([\d.]+) breaths/min -> PASSES"),
+          stage("ppg", "sdnn", "within_10", scale=100),
+          summary(VARIABILITY, "settings", "tolerance", scale=100)),
+    claim(README, "| Device testing | none committed | five paced captures of the developer, each "
+                  "within {1} breath/min of the pace |",
+          derived(lambda *off: math.ceil(max(off)),
+                  *(off_pace(pace) for pace in (8, 12, 16, 20, 24)))),
+
     # Evidence at a glance.
     claim(README, "Six of the\n{8} UBFC-rPPG subjects and {3} of the {6} MCD-rPPG subjects below",
           subjects(ubfc_regression), trained(mcd_subset, "MCD"), subjects(mcd_subset)),

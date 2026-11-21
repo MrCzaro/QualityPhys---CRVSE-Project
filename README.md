@@ -1,13 +1,41 @@
 # QualityPhys / CRVSE
 
-QualityPhys / CRVSE is a research-stage project for camera-based remote vital sign
-estimation from facial video. CRVSE stands for Camera Remote Vital Signs Estimator.
-The current deliverable is `app/live_vitals/`, a browser-based demo that measures
-heart rate from remote photoplethysmography (rPPG) using a trained frame-based model,
-cross-checked against a classical method that shares none of its assumptions.
+QualityPhys / CRVSE (Camera Remote Vital Signs Estimator) is a research project that reads
+vital signs from webcam video. Its deliverable, `app/live_vitals/`, is a browser app that
+measures heart rate from the face with a trained model, PhysNet v2, cross-checked by a
+classical method that shares none of its assumptions, and, behind a switch, breathing rate
+from the motion of the torso. It is not a medical device, not a diagnostic tool, and not
+validated for clinical decision-making.
 
-The project is not a medical device, not a diagnostic tool, and not validated for
-clinical decision-making.
+It is built to show three things: it refuses rather than guesses, and every gate that
+withholds a reading was set by measurement; its decisions rest on rules fixed before the
+runs that tested them; and its negative results stand beside the positive ones. The table
+shows how far each reading's evidence reaches, rung by rung.
+
+| Evidence | Heart rate | Respiratory rate | Pulse-rate variability |
+| --- | --- | --- | --- |
+| Lab video | cross-subject validation in training: 5.22 bpm shared MAE | developed on VitalVideos-WW's training split (197 of 208 within 2 breaths/min), confirmed on its held-out split under a rule fixed before the run (54 of 56) | Rice iPPG, one laboratory camera, gates bypassed: SDNN within 10% in 8 of 12 |
+| The app's own code | held-out lab video: UBFC-Phys at rest 6.97 bpm, VitalVideos-WW 3.12 bpm window MAE | the app's path reads the 12 raw held-out recordings within 0.01 breaths/min of the confirming run | VitalVideos-WW, a rule fixed before the run: 9.3% within 10% of a contact PPG - not confirmed |
+| Device testing | none committed | five paced captures of the developer, each within 1 breath/min of the pace | none: the app reports no variability |
+| An independent webcam test | missing | missing: the condition for turning the reading on by default | not reached |
+
+```mermaid
+flowchart LR
+    capture["Browser page<br>camera, one 60 s clip"] -->|"one upload"| decode["Server<br>decodes every frame"]
+    decode --> box["Face box from 12 sampled frames,<br>held for the whole capture"]
+    box --> crop["72 × 72 face crop<br>at 30 fps"]
+    crop --> physnet["PhysNet v2<br>pulse waveform"]
+    crop --> pos["POS<br>classical cross-check"]
+    physnet --> gates{"Capture and<br>window gates"}
+    pos --> gates
+    gates -->|"pass"| reading["Heart rate with its<br>status and confidence"]
+    gates -->|"fail"| refusal["Refusal with<br>its reason"]
+    box -.->|"switch on"| torso["Torso strip<br>below the face box"]
+    torso --> breathing["Readout A<br>breathing rate"]
+```
+
+A [technical report](docs/technical_report.md) describes the methods, the rules fixed
+before the runs, the verdicts and the negative results.
 
 ## Evidence at a Glance
 
