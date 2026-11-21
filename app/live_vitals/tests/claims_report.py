@@ -9,15 +9,15 @@ import re
 
 from app.live_vitals.tests.claims import (
     BREATHING, BREATHING_DEV, CRITERION, FRAME_RATE, FROM_VIDEO, LEVEL, LICENCE, LOW_HR,
-    MCD_SUBSET, PACED, PHASENET, PHYSFORMER_V2, REPORT, RESPIRATION, RHYTHMFORMER, RHYTHMMAMBA_V2,
-    SAMPLING_CEILING, SCREEN_EFFICIENTPHYS, SCREEN_PHYSFORMER, SCREEN_PHYSNET, SCREEN_RHYTHMMAMBA,
-    SCREEN_TYRPPG, SPLIT, TORSO, UBFC_PHYS_REVIEW, UBFC_REGRESSION, V2, VARIABILITY, VITALVIDEOS,
-    VITALVIDEOS_REPORTING_POS, VITALVIDEOS_SPLIT, activity, best_on, best_shared, claim,
-    comparison, computed, constant, constant_share, counted, defined, derived, developed, exempt,
-    in_both_validation_sets, mcd_subset, off_pace, phys, physnet_parameters, printed, readout_a,
-    refused, regression_references, reporting, rhythmformer_parameters, rung, same, screen_best,
-    screen_epoch, screen_subjects, screen_validation, setting, skin, stage, stationary, subjects,
-    subset, summary, total, trained, ubfc_regression, v2_validation, worse)
+    MCD_SUBSET, PACED, PHASENET, PHYSFORMER_V2, REENCODE, REPORT, RESPIRATION, RHYTHMFORMER,
+    RHYTHMMAMBA_V2, SAMPLING_CEILING, SCREEN_EFFICIENTPHYS, SCREEN_PHYSFORMER, SCREEN_PHYSNET,
+    SCREEN_RHYTHMMAMBA, SCREEN_TYRPPG, SPLIT, TORSO, UBFC_PHYS_REVIEW, UBFC_REGRESSION, V2,
+    VARIABILITY, VITALVIDEOS, VITALVIDEOS_REPORTING_POS, VITALVIDEOS_SPLIT, activity, best_on,
+    best_shared, claim, comparison, computed, constant, constant_share, counted, defined, derived,
+    developed, exempt, in_both_validation_sets, mcd_subset, off_pace, phys, physnet_parameters,
+    printed, readout_a, refused, regression_references, reporting, rhythmformer_parameters, rung,
+    same, screen_best, screen_epoch, screen_subjects, screen_validation, setting, skin, stage,
+    stationary, subjects, subset, summary, total, trained, ubfc_regression, v2_validation, worse)
 
 # The processing logs of the stores outside the training split, one row per recording.
 VITALVIDEOS_LOG = "Data/processing_log_vitalvideos_phase3.csv"
@@ -146,6 +146,93 @@ def misdeclared(key):
 
 
 CLAIMS = [
+    # Abstract.
+    claim(REPORT, "VitalVideos-WW, which it was never trained on, at {3.12}\nbpm window MAE, and "
+                  "the readings it marks `ok` are {0.37} bpm from the reference on average; at "
+                  "rest\non UBFC-Phys, also never trained on, window MAE is {6.97} bpm.",
+          summary(VITALVIDEOS, "sets", "primary", "window", "mae"),
+          reporting("by_status", "ok", "mean_abs_error"), phys("T1", "window", "mae")),
+    claim(REPORT, "{9.3%} of recordings came within {10%}\nof a contact PPG, against a bar of "
+                  "{50%} on the interval's lower bound",
+          stage("ppg", "sdnn", "within_10", scale=100),
+          summary(VARIABILITY, "settings", "tolerance", scale=100),
+          summary(VARIABILITY, "settings", "bar_lower_bound", scale=100)),
+    claim(REPORT, "{54} of {56} recordings within {2} breaths/min of a\nwaist belt",
+          readout_a("within_2"), readout_a("scored"), defined(CRITERION)),
+
+    # 2. Verdicts at a glance: one claim per row of the table of rules.
+    claim(REPORT, "| NB_P3_29, ECG-Fitness | When exercise hides the pulse, does the app "
+                  "decline? | None; refusals and wrong readings counted by activity | refuses {27} "
+                  "of {28} bike and elliptical recordings and {12} of {19} rowing ones; one wrong "
+                  "`ok` |",
+          refused("by_activity_group", "05/06", "refused_by", "motion"),
+          total(activity("05"), activity("06")),
+          refused("by_activity_group", "02/04", "refused_by", "motion"),
+          total(activity("02"), activity("04"))),
+    claim(REPORT, "| NB_P3_32, v3 against v2 | Does v3 replace v2 as the default? | at Fitzpatrick "
+                  "5-6, a net {2} more of {23} recordings reported, losing at most {1} | one more, "
+                  "{21} against {20} |",
+          battery(r"types 5-6: coverage\s+gains \d+, losses \d+, net [-+]\d+ of \d+\s+"
+                  r"net >= \+(\d+)"),
+          battery(r"types 5-6: coverage\s+gains \d+, losses \d+, net [-+]\d+ of (\d+)"),
+          battery(r"types 5-6: coverage\s+gains \d+, losses \d+, net [-+]\d+ of \d+\s+"
+                  r"net >= \+\d+, losses <= (\d+)"),
+          battery(r"types 5-6 reported v2 (\d+)/\d+, v3 (\d+)/\d+", 2),
+          battery(r"types 5-6 reported v2 (\d+)/\d+, v3 (\d+)/\d+", 1)),
+    claim(REPORT, "| NB_P3_37, pulse-rate variability | Does v2's {60}-second SDNN hold on an "
+                  "independent set? | within {10%} of a contact PPG, with a {95%} Wilson lower "
+                  "bound of {50%} or more | {9.3%} ({6.2}-{13.7%}) of {236} recordings |",
+          summary(VARIABILITY, "settings", "span_s"),
+          summary(VARIABILITY, "settings", "tolerance", scale=100), defined(LEVEL),
+          summary(VARIABILITY, "settings", "bar_lower_bound", scale=100),
+          stage("ppg", "sdnn", "within_10", scale=100),
+          stage("ppg", "sdnn", "within_10_low", scale=100),
+          stage("ppg", "sdnn", "within_10_high", scale=100),
+          summary(VARIABILITY, "funnel", "primary")),
+    claim(REPORT, "| NB_P3_38, robustness | Does the reading hold below {60} bpm, after a "
+                  "browser-grade encode, and at lower frame rates? | within {10} points of "
+                  "{65}-{90} bpm; none lost or moved beyond {1.0} bpm; error held within {+0.5} "
+                  "bpm | {64%} against {86%}; {9} of {10} within {0.72} bpm, one lost; holds to "
+                  "{24} fps | Inconclusive; inconclusive; holds to {24} fps |",
+          summary(LOW_HR, "settings", "classes", "low_below"),
+          derived(abs, summary(LOW_HR, "settings", "bar_points")),
+          summary(LOW_HR, "settings", "classes", "typical", 0),
+          summary(LOW_HR, "settings", "classes", "typical", 1),
+          summary(REENCODE, "settings", "no_effect_bpm"),
+          summary(FRAME_RATE, "settings", "hold_bpm"),
+          summary(LOW_HR, "sets", "VitalVideos-WW", "estimators", "hr_physnet_v2", "classes",
+                  "low", "share_good", scale=100),
+          summary(LOW_HR, "sets", "VitalVideos-WW", "estimators", "hr_physnet_v2", "classes",
+                  "typical", "share_good", scale=100),
+          derived(lambda base, lost: base - lost, rung("R2", "hr_physnet_v2", "base_reported"),
+                  rung("R2", "hr_physnet_v2", "lost")),
+          rung("R2", "hr_physnet_v2", "base_reported"), rung("R2", "hr_physnet_v2", "max_move"),
+          summary(FRAME_RATE, "verdict", "lowest_holding_rate"),
+          summary(FRAME_RATE, "verdict", "lowest_holding_rate")),
+    claim(REPORT, "| NB_P3_40, breathing rate | Does readout A read the breathing rate on held-out "
+                  "lab video? | Wilson lower bound {70%}, coverage {80%}, McNemar p < {0.05} "
+                  "against a constant | {54} of {56} within {2} breaths/min ({96.4%}, "
+                  "{87.9}-{99.0%}) | Confirmed |",
+          summary(BREATHING, "settings", "bar: Wilson 95% lower bound at least", scale=100),
+          summary(BREATHING, "settings", "bar: coverage at least", scale=100),
+          summary(BREATHING, "settings", "bar: McNemar p below"),
+          readout_a("within_2"), readout_a("scored"), defined(CRITERION),
+          readout_a("share", scale=100), readout_a("wilson_95", 0, scale=100),
+          readout_a("wilson_95", 1, scale=100)),
+    claim(REPORT, "| NB_P3_41, the app's breathing path | Does the app's path read as the "
+                  "confirming run did, and does the live page read a paced breath? | all {12} raw "
+                  "recordings within {1.0} breath/min; at least {4} of {5} captures within {2} | "
+                  "{12} of {12} within {0.01}; {5} of {5} | Passes; the paced part is device "
+                  "testing |",
+          same(printed(PACED, r"read at R0 (\d+) of"), printed(PACED, r"read at R0 \d+ of (\d+)")),
+          defined("NB_P3_41's bound for the app's path against the confirming run"),
+          printed(PACED, r"meets the rule \(at least (\d+)\)"),
+          printed(PACED, r"of the pace in \d+ of (\d+) captures"), defined(CRITERION),
+          printed(PACED, r"read at R0 (\d+) of"), printed(PACED, r"read at R0 \d+ of (\d+)"),
+          printed(PACED, r"largest ([\d.]+) breaths/min -> PASSES"),
+          printed(PACED, r"of the pace in (\d+) of \d+ captures"),
+          printed(PACED, r"of the pace in \d+ of (\d+) captures")),
+
     # 3. Background.
     claim(REPORT, "left the error {38%} larger", worse("mae")),
 

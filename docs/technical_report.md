@@ -11,15 +11,72 @@ project: not a medical device, not diagnostic and not clinically validated.
 
 ## Abstract
 
-*Not yet written.*
+QualityPhys/CRVSE is a research application that reads heart rate from face video and, behind a
+switch, breathing rate from torso motion, refusing to report when its gates find a capture unfit.
+This report gives its methods and evidence, much of it judged by rules fixed before the runs.
+Through the app's own code, PhysNet v2 reads VitalVideos-WW, which it was never trained on, at 3.12
+bpm window MAE, and the readings it marks `ok` are 0.37 bpm from the reference on average; at rest
+on UBFC-Phys, also never trained on, window MAE is 6.97 bpm. During exercise a motion gate refuses
+most captures instead of reporting the head's movement as a pulse. Pulse-rate variability, found on
+one laboratory camera, was not confirmed on an independent set: 9.3% of recordings came within 10%
+of a contact PPG, against a bar of 50% on the interval's lower bound, so the app reports none.
+Breathing rate was confirmed on held-out lab video, 54 of 56 recordings within 2 breaths/min of a
+waist belt, but stays off by default until an independent webcam test confirms it. A retrained
+model was more accurate on the darkest skin types but reported one more recording where its rule
+required two, so it was not adopted. A test holds every figure to its committed source. The
+evidence is lab video of people at rest; nothing here supports a clinical use.
 
 ## 1. Introduction
 
-*Not yet written.*
+A camera can see the pulse. Each heartbeat changes the colour of the skin a little, and each breath
+moves the chest; methods that read these signals from video are many (§3). Their published accuracy
+is usually measured by their own code on recordings like those they learned from. An application
+meets other cameras, faces, light and motion, and there the failure that matters is a confident
+wrong number rather than a large average error.
+
+This project builds such an application and holds it to three commitments. It refuses rather than
+guesses: every gate that withholds a reading was set by measurement (§5). Its decisions rest on
+rules fixed before the runs that tested them, so that a result could contradict the expectation.
+And its negative results stand beside the positive ones.
+
+The report's contributions are:
+
+- a heart-rate reading evaluated through the app's own code on sets it never trained on, with its
+  refusals counted beside its errors (§7);
+- six rules fixed before their runs, with their verdicts, two of them negative (§2, Appendix A);
+- a pulse-rate variability finding on one camera that an independent set did not confirm (§8);
+- a breathing reading from the torso, confirmed on lab video and kept behind a switch (§9);
+- the failures and traps met on the way (§10), and a test that holds every figure to its committed
+  source (§6, §12).
+
+The evidence for each reading sits on a ladder: lab video, the app's own code, device testing on
+live captures, and an independent test. Heart rate stands on the second rung, with no committed
+device test. Breathing rate reaches the third through the author's paced captures, but not the
+fourth, an independent webcam test with a breathing reference, which is the condition for turning
+it on by default. Pulse-rate variability, found on lab video from one camera, was not confirmed on
+an independent set, so the app reports none.
 
 ## 2. Verdicts at a glance
 
-*Not yet written.*
+Six rules were fixed before the runs they decided; the table gives each one's question, bar and
+result. Two came out negative: v3 did not report enough more often to replace v2 (NB_P3_32), and
+pulse-rate variability was not confirmed (NB_P3_37). Breathing rate was confirmed on lab video
+(NB_P3_40), and the app's own path then passed its checks (NB_P3_41). Two of the three robustness
+checks were inconclusive, and the third found v2 holding below the frame-rate flag (NB_P3_38). The
+ECG-Fitness benchmark set no pass mark: it counts refusals and wrong readings by activity
+(NB_P3_29). How firmly each rule was fixed, committed before its run or agreed before it and
+committed with its results, is graded in Appendix A.
+
+*The six rules, in the order they ran.*
+
+| Run | Question | Bar | Result | Verdict |
+| --- | --- | --- | --- | --- |
+| NB_P3_29, ECG-Fitness | When exercise hides the pulse, does the app decline? | None; refusals and wrong readings counted by activity | refuses 27 of 28 bike and elliptical recordings and 12 of 19 rowing ones; one wrong `ok` | Declines exercise; confirms the motion gate, which this set shaped |
+| NB_P3_32, v3 against v2 | Does v3 replace v2 as the default? | at Fitzpatrick 5-6, a net 2 more of 23 recordings reported, losing at most 1 | one more, 21 against 20 | Not met: v2 stays |
+| NB_P3_37, pulse-rate variability | Does v2's 60-second SDNN hold on an independent set? | within 10% of a contact PPG, with a 95% Wilson lower bound of 50% or more | 9.3% (6.2-13.7%) of 236 recordings | Not confirmed |
+| NB_P3_38, robustness | Does the reading hold below 60 bpm, after a browser-grade encode, and at lower frame rates? | within 10 points of 65-90 bpm; none lost or moved beyond 1.0 bpm; error held within +0.5 bpm | 64% against 86%; 9 of 10 within 0.72 bpm, one lost; holds to 24 fps | Inconclusive; inconclusive; holds to 24 fps |
+| NB_P3_40, breathing rate | Does readout A read the breathing rate on held-out lab video? | Wilson lower bound 70%, coverage 80%, McNemar p < 0.05 against a constant | 54 of 56 within 2 breaths/min (96.4%, 87.9-99.0%) | Confirmed |
+| NB_P3_41, the app's breathing path | Does the app's path read as the confirming run did, and does the live page read a paced breath? | all 12 raw recordings within 1.0 breath/min; at least 4 of 5 captures within 2 | 12 of 12 within 0.01; 5 of 5 | Passes; the paced part is device testing |
 
 ## 3. Background
 
@@ -196,8 +253,10 @@ phone. PhysNet gives up 0.96 bpm for that. Hyperparameter searches on PhysNet an
 not beat their untuned baselines (NB_P3_19). UBFC-rPPG's part of the score barely separates the
 models: it rests on 7 validation subjects, and two pairs of models score identically on it.
 
-*Table 3. Shared validation MAE, bpm, with each loss. The earlier loss is the frequency-matching
-one, except PhaseNet's own.*
+*Table 3. Shared validation MAE, bpm, with each loss, for PhysNet [13], PhysFormer [17], PhaseNet
+[20] and RhythmMamba [18]; RhythmFormer [19] was trained with the signal-to-noise loss only, and
+the rPPG-Toolbox [21] is the general code reference for this modelling. The earlier loss is the
+frequency-matching one, except PhaseNet's own.*
 
 | Model | Earlier loss | Signal-to-noise loss |
 | --- | ---: | ---: |
@@ -582,7 +641,22 @@ The repository holds what is needed to check every result, short of the datasets
 
 ## Statements
 
-*Not yet written.*
+**Scope.** A research project. The app is not a medical device, is not diagnostic and is not
+clinically validated; no reading it gives should inform a decision about health.
+
+**Data availability.** The datasets are available from their providers under their own terms,
+listed in Table 1 and `docs/data_sources.md`. The repository commits only artifacts derived from
+them (processing logs, the frozen splits and aggregate summaries, as `docs/data_sources.md` lists)
+and no frame or face from any dataset.
+
+**Code availability.** The code, the notebooks with their outputs, the summaries and this report
+are in the repository; the version line above names the tag of the code the report describes.
+
+**Funding and competing interests.** None: the project had no funding, and the author has no
+competing interests.
+
+**Ethics.** The work uses public datasets under their providers' consent and terms. The only new
+recordings are the author's own captures, used for device testing and not stored.
 
 ## References
 
@@ -647,6 +721,23 @@ https://www.accessdata.fda.gov/cdrh_docs/pdf24/K243966.pdf
 
 [16] U.S. Food and Drug Administration. 510(k) summary K211906: Oxehealth Vital Signs, Oxehealth
 Limited, 2021. https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211906.pdf
+
+[17] Z. Yu, Y. Shen, J. Shi, H. Zhao, P. Torr, G. Zhao. "PhysFormer: Facial Video-based
+Physiological Measurement with Temporal Difference Transformer." *Proceedings of the IEEE/CVF
+Conference on Computer Vision and Pattern Recognition (CVPR)*, 2022.
+
+[18] B. Zou, Z. Guo, X. Hu, H. Ma. "RhythmMamba: Fast remote physiological measurement with
+arbitrary length videos." arXiv:2404.06483, 2024.
+
+[19] B. Zou, Z. Guo, J. Chen, J. Zhuo, W. Huang, H. Ma. "RhythmFormer: Extracting patterned rPPG
+signals based on periodic sparse attention." *Pattern Recognition*, 164:111511, 2025.
+
+[20] B. Zhao, D. Guo, J. Cao, Y. Xu, B. Zou, T. Tan, Y. Sun, Z. Yu. "Phase-Net: Physics-grounded
+harmonic attention system for efficient remote photoplethysmography measurement." *Proceedings of
+the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)*, 2026, pp. 21198-21207.
+
+[21] X. Liu, G. Narayanswamy, A. Paruchuri, X. Zhang, J. Tang, Y. Zhang, Y. Wang, S. Sengupta, S.
+Patel, D. McDuff. "rPPG-Toolbox: Deep Remote PPG Toolbox." arXiv:2210.00716, 2022.
 
 ## Appendix A. The rules, and when each was fixed
 
