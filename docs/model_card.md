@@ -930,11 +930,11 @@ One person, one room and paced breathing by someone
 who knew the pace: this checks the live path - the browser's capture and encoder, the
 upload, the stream and the page - and is not validation.
 
-**Pending: an independent webcam-grade test.** COHFACE, studio-lit and natural-light
+**Missing: an independent webcam-grade test.** COHFACE, studio-lit and natural-light
 webcam recordings at 640x480 and 20 fps with a thoracic belt (Heusch, Anjos and Marcel,
-2017), has been requested, and the protocol for it is fixed. The switch's default turns on
-only if its studio sessions confirm; if it is refused, never received, inconclusive or not
-confirmed, the reading stays lab-only, behind the switch, for research.
+2017), was requested with its protocol fixed, and access has not been granted. Until an
+independent test with a breathing reference confirms the reading, it stays lab-only, behind
+the switch, for research.
 
 ### Refusal Behaviour
 
@@ -1015,5 +1015,5 @@ Readout A, the torso stream and the breathing rules are original code; `resp_rat
 reads each component, is NB_P3_27's readout, the one that set the belt reference. No
 third-party code is used. COHFACE, the requested test set, is described in G. Heusch,
 A. Anjos, S. Marcel, "A Reproducible Study on Remote Heart Rate Measurement",
-arXiv:1709.00962, 2017; its required citation and terms join `docs/data_sources.md` when
-the data is received. Dataset terms for VitalVideos-WW are in `docs/data_sources.md`.
+arXiv:1709.00962, 2017; its required citation and terms would join `docs/data_sources.md`
+if access were granted. Dataset terms for VitalVideos-WW are in `docs/data_sources.md`.

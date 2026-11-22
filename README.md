@@ -158,7 +158,8 @@ confirms the reading. Readout A was confirmed on lab video (NB_P3_40: 54 of 56 h
 recordings within 2 breaths/min of a waist belt); through the app's own code it reproduced
 that run's readings, and five paced captures of the developer read within 1 breath/min of
 the pace (NB_P3_41; device testing, not validation). COHFACE, webcam recordings with a
-breathing belt, has been requested for the independent test. Readout A's evidence and
+breathing belt, was requested for the independent test, and access has not been granted.
+Readout A's evidence and
 limits are in [Card 3 of the model card](docs/model_card.md#readout-identity).
 
 ## The Model
