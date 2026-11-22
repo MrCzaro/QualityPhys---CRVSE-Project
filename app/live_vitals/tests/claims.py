@@ -1496,7 +1496,8 @@ CARD_3 = [
           printed(PACED, r"the rule: (\d+) of \d+ misses in the lowest third"),
           printed(PACED, r"the rule: \d+ of (\d+) misses in the lowest third")),
     claim(CARD, "readout A read {8.19}, {11.87}, {15.63}, {19.71} and {23.02}, all `ok`, at most "
-                "{0.98}\noff, which meets a rule fixed before any capture (at least {4} of {5} "
+                "{0.98}\noff, which meets a rule committed before its results (at least {4} of "
+                "{5} "
                 "within {2} breaths/min).",
           paced(8), paced(12), paced(16), paced(20), paced(24),
           derived(max, *(off_pace(pace) for pace in (8, 12, 16, 20, 24))),

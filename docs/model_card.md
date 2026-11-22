@@ -881,7 +881,7 @@ arithmetic, and on the same files the two give equal readings (NB_P3_41).
 
 **Development, NB_P3_39** (VitalVideos-WW's training split, 208 recordings with a
 confirmed waist belt). Six camera readouts were screened against a belt recorded with the
-video, each check's method fixed before it ran. Only the torso's motion in the whole frame
+video, each check's method stated in the notebook. Only the torso's motion in the whole frame
 beat a constant at the training median: readout A put 197 of 208 within 2 breaths/min
 (94.7%), against 71 for the constant. Nothing in the face crop - head motion, colour
 intensity, pulse amplitude or the pulse-rate swing - beat the constant. A was chosen over
@@ -906,7 +906,7 @@ Mean absolute error 0.53 breaths/min, bias -0.33, 95% limits of agreement -4.98 
 With limits that wide a decimal would be false precision, so the page shows whole
 breaths/min.
 
-**The app's own path, NB_P3_41** (2026-11-08; each section's rule fixed before it ran).
+**The app's own path, NB_P3_41** (2026-11-08; each section's rule agreed before it ran).
 
 - *Parity.* With the store's face box imposed, the app's stream gave the confirming run's
   readings on the 12 held-out recordings kept as raw video, lossless and at the app's
@@ -925,7 +925,7 @@ breaths/min.
 **Device testing, 2026-11-09** (NB_P3_41). Five captures of the developer on the live
 page, laptop webcam in landscape, breathing paced to a metronome at 8, 12, 16, 20 and 24
 breaths/min: readout A read 8.19, 11.87, 15.63, 19.71 and 23.02, all `ok`, at most 0.98
-off, which meets a rule fixed before any capture (at least 4 of 5 within 2 breaths/min).
+off, which meets a rule committed before its results (at least 4 of 5 within 2 breaths/min).
 One person, one room and paced breathing by someone
 who knew the pace: this checks the live path - the browser's capture and encoder, the
 upload, the stream and the page - and is not validation.
