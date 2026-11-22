@@ -121,10 +121,12 @@ one rule: a reading the evidence cannot support is refused, not qualified.
 ## 4. Data
 
 Nine datasets were used (Table 1), each obtained under its provider's own terms. None is
-redistributed here: the repository holds only aggregates of the project's results on them, and
-the per-recording tables, which carry participants' age, sex or skin type, stay local. What a
-figure can mean depends on how its set was used, so every result in this report names its set
-and that set's role. A set a model trained on checks the pipeline, not held-out accuracy.
+redistributed here: the repository commits only what the project derived from them (processing
+logs, the frozen splits and aggregate summaries, as `docs/data_sources.md` lists), and of
+participants' attributes only MCD-rPPG's age, sex and BMI, in that set's processing logs, which its
+licence allows; the per-recording result tables stay local. What a figure can mean depends on how
+its set was used, so every result in this report names its set and that set's role. A set a model
+trained on checks the pipeline, not held-out accuracy.
 
 *Table 1. The datasets, grouped by role. Counts are recordings and subjects in the project's
 stores.*
