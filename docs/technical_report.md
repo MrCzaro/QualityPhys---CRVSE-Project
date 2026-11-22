@@ -64,7 +64,7 @@ pulse-rate variability was not confirmed (NB_P3_37). Breathing rate was confirme
 (NB_P3_40), and the app's own path then passed its checks (NB_P3_41). Two of the three robustness
 checks were inconclusive, and the third found v2 holding below the frame-rate flag (NB_P3_38). The
 ECG-Fitness benchmark set no pass mark: it counts refusals and wrong readings by activity
-(NB_P3_29). How firmly each rule was fixed, committed before its run or agreed before it and
+(NB_P3_29). How firmly each rule was fixed, from committed before its run to agreed before it and
 committed with its results, is graded in Appendix A.
 
 *The six rules, in the order they ran.*
@@ -311,13 +311,13 @@ model trained on).
 
 ### Rules fixed before runs
 
-Where a decision rests on a result, its rule was written before the run, as Part 0 of the
-notebook that holds it: the question, the data, one primary measure, the bar it must clear, and
-the word each outcome would earn: confirmed, not confirmed or inconclusive. The verdict then uses
-the word the rule fixed, whichever way it fell. Six notebooks hold such rules (NB_P3_29, 32, 37,
-38, 40 and 41). Appendix A gives each one's commits and grades how firmly the repository's
-history shows that the rule came first; R0's and R's rules, committed with their results, are
-not counted among them.
+Where a decision rests on a result, its rule was written before the run, usually as Part 0 of the
+notebook that holds it: the question, the data, one primary measure and, where a decision hangs on
+it, the bar it must clear and the word each outcome would earn. The verdict then uses the word the
+rule fixed, whichever way it fell. Six notebooks hold such rules (NB_P3_29, 32, 37, 38, 40 and 41);
+the ECG-Fitness benchmark's protocol fixed its measures but no bar (§2). Appendix A gives each
+one's commits and grades how firmly the repository's history shows that the rule came first; R0's
+and R's rules, committed with their results, are not counted among them.
 
 ### The claims check
 
