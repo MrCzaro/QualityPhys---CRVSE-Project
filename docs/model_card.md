@@ -703,9 +703,8 @@ baselines and phone captures.
   and limits are in Card 3.
   
 - **MCD-rPPG is the standing accuracy ceiling** — 6.84 bpm in v2's validation against
-  about 3 on DLCN and UBFC-rPPG, and above 10 bpm for every architecture screened. Two
-  candidate explanations, source frame rate and crop aspect, were each tested and
-  eliminated. It remains unexplained.
+  about 3 on DLCN and UBFC-rPPG, and above 10 bpm for every architecture screened. It
+  remains unexplained.
 - **The MCD subset used above was chosen by highest cardiac SQI**, so it is the
   cleanest available and its figures must not be quoted as MCD performance.
 - **In-vehicle conditions fail outright.** Zero-shot on PhysDrive the checkpoint scores

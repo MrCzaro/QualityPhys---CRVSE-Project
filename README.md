@@ -305,8 +305,7 @@ The encoder imitates a browser's and is not one, the crops are lossless lab vide
 gate was moved.
 
 **MCD-rPPG remains an unexplained ceiling** - roughly 7 bpm against 3 on the other
-corpora, for every architecture screened. Frame rate and crop aspect were each tested as
-explanations and eliminated.
+corpora, for every architecture screened.
 
 Also: motion, poor light and backlighting degrade the signal; the face box is frozen per
 capture, so a subject who moves leaves their own crop; and single-operator testing is
