@@ -465,9 +465,10 @@ CLAIMS = [
 
     # 8. Pulse-rate variability.
     claim(REPORT, "PhysNet v2 timed beats\nto a median {8} ms against a finger oximeter, and its "
-                  "SDNN over each still recording landed within\n{10%} of the oximeter's in {8} "
-                  "of {12}; RMSSD, which weighs beat-to-beat jitter far more, did so in\n{5} of "
-                  "{12}.",
+                  "SDNN, the standard deviation of the intervals\nbetween beats, over each still "
+                  "recording landed within {10%} of the oximeter's in {8} of {12}; "
+                  "RMSSD,\nthe root mean square of the differences between successive intervals, "
+                  "which weighs beat-to-beat\njitter far more, did so in\n{5} of {12}.",
           stationary("beats", "timing_ms", "median"), defined(DISCOVERY),
           spans_within(stationary, "sdnn"), stationary("whole", "n_spans"),
           spans_within(stationary, "rmssd"), stationary("whole", "n_spans")),

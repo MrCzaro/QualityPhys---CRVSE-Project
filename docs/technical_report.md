@@ -144,9 +144,10 @@ stores.*
 | MR-NIRP Indoor [9] | 15 recordings of 8 subjects, mostly a second session on the Rice camera | finger oximeter | evaluation only | citation required, no redistribution |
 
 Two properties of these sets shape what follows. On VitalVideos-WW, skin type is confounded with
-recording site: Fitzpatrick type 6 comes almost entirely from the one outdoor site, so a
-skin-tone result there is also a site and lighting result (§7). And the split the shipped model
-trained under was recovered after the fact, by replaying its shuffle from the committed
+recording site: Fitzpatrick type 6, the darkest on that six-point scale of skin types, comes
+almost entirely from the one outdoor site, so a skin-tone result there is also a site and lighting
+result (§7). And the split the shipped model trained under was recovered after the fact, by
+replaying its shuffle from the committed
 processing logs: 6 of the 8 UBFC-rPPG subjects once described as held out were training subjects,
 so that set now serves only to catch drift. Both splits are frozen in committed files,
 `Data/phase3_split.csv` and `Data/vitalvideos_split.csv`; VitalVideos-WW's was fixed before any of
@@ -423,8 +424,10 @@ to earn.
 ### Found on one camera
 
 On the Rice iPPG set, one laboratory camera with the app's gates bypassed, PhysNet v2 timed beats
-to a median 8 ms against a finger oximeter, and its SDNN over each still recording landed within
-10% of the oximeter's in 8 of 12; RMSSD, which weighs beat-to-beat jitter far more, did so in
+to a median 8 ms against a finger oximeter, and its SDNN, the standard deviation of the intervals
+between beats, over each still recording landed within 10% of the oximeter's in 8 of 12; RMSSD,
+the root mean square of the differences between successive intervals, which weighs beat-to-beat
+jitter far more, did so in
 5 of 12. MR-NIRP Indoor, a second session mostly on the same camera unit, repeated the pattern:
 SDNN within 10% in 6 of 7 still recordings, RMSSD in 1 of 7. These are discovery figures from
 one rig, and the test that followed took its condition and its 60-second unit from them.
