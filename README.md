@@ -211,19 +211,20 @@ only accuracy.
 
 ### The loss mattered more than the architecture
 
-Replacing a frequency-matching term with an SNR loss moved three of the four
-architectures it was tried on, and moved them by more than the gap between
-architectures:
+Moving to an SNR loss moved three of the four architectures it was tried on, and moved
+them by more than the gap between architectures. The earlier loss was a frequency-matching
+term for PhysNet, PhysFormer and RhythmMamba, and PhaseNet's own for PhaseNet:
 
-| Model | frequency loss | SNR loss |
+| Model | earlier loss | SNR loss |
 |---|---:|---:|
 | PhysNet | 7.31 | **5.22** |
 | PhysFormer | 9.71 | **5.63** |
 | PhaseNet | 10.32 | **6.15** |
 | RhythmMamba | 6.83 | 7.50 |
 
-PhaseNet is the cleanest evidence: both variants ran in one notebook with everything
-else fixed. The other three pairs also cross a change of validation split - the
+PhaseNet's two variants ran in one notebook on one split, but its SNR run also weighted
+clips by signal quality, so its gap mixes the loss with the weighting. The other three
+pairs cross a change of validation split - the
 screen's 148 subjects against the SNR runs' 157, with 66 in both - so their gaps mix the
 loss with the split. RhythmMamba is the exception and got slightly worse, so this is a
 strong tendency rather than a rule. The gains land hardest on MCD-rPPG, which had been the

@@ -1019,8 +1019,8 @@ CARD_2 = [
           three_values_from(), baseline_values(0), baseline_values(1), baseline_values(2)),
     claim(CARD, "architecture screened: {10.69} down to {6.84} bpm. The same substitution on "
                 "PhysFormer\nmoved its MCD figure from {15.93} to {7.70} (NB_P3_20, across the "
-                "same change of split),\nand on PhaseNet, whose two variants ran on one split "
-                "in one notebook, from {15.49} to\n{8.56} (NB_P3_23)",
+                "same change of split),\nand the SNR recipe moved PhaseNet's from its own loss's "
+                "{15.49} to {8.56} in one notebook on\none split (NB_P3_23)",
           comparison("MCD", "v1_screen"), best_on(V2, "MCD", "baseline"),
           screen_epoch(SCREEN_PHYSFORMER, "MCD"), best_on(PHYSFORMER_V2, "MCD"),
           best_on(PHASENET, "MCD", "native"), best_on(PHASENET, "MCD", "snr")),
