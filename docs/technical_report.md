@@ -195,8 +195,8 @@ survive the gates, reported with a status.
 
 POS runs on the central 35% of the same crop as a cross-check. It shares none of the network's
 assumptions, it is shown beside the reading, and it decides nothing; averaging the two was tested
-and rejected, so they are kept apart. Agreement between them corroborates a reading but does not
-prove it: two estimators can agree and both miss (§10).
+and rejected, so they are kept apart. Their agreement is not corroboration: the two can agree
+and both miss (§10).
 
 ### The gates
 
@@ -381,9 +381,10 @@ and this data cannot separate them (§10).
 The split of the reported readings by their error is a view the benchmark's rule did not fix in
 advance.*
 
-ECG-Fitness tests refusal only, under a protocol fixed before its run (NB_P3_29). During exercise
-both estimators read the head's movement rhythm as a pulse, with full confidence (§10), so the
-question is whether the app declines. With the motion gate, calibrated on still recordings only,
+ECG-Fitness tests refusal only, under a protocol committed before the code that ran it
+(NB_P3_29). During exercise both estimators read the head's movement rhythm as a pulse, with full
+confidence (§10), so the question is whether the app declines. With the motion gate, calibrated
+on still recordings only,
 it refuses 27 of 28 bike and elliptical recordings and 12 of 19 rowing ones, and keeps every
 right reading at rest (Figure 3). One wrong reading with status `ok` remains, in rowing, whose
 forward-back motion the gate does not measure. ECG-Fitness shaped the gate's design, so this
