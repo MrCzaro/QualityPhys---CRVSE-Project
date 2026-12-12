@@ -752,4 +752,39 @@ Patel, D. McDuff. "rPPG-Toolbox: Deep Remote PPG Toolbox." arXiv:2210.00716, 202
 
 ## Appendix A. The rules, and when each was fixed
 
-*Not yet written.*
+Each verdict uses the word its rule fixed before the run (§6); this appendix grades how firmly the
+repository's history shows that each rule came first. **Committed** is the commit that added the
+rule to its notebook. A run is named by the commit its summary records, read through
+`docs/commit_map.tsv` for runs from before the history was rewritten (§12), and came after that
+commit; where no summary records one, the rule is set against the commit that added the code that
+ran it or the results it judged. **Tree** is clean when the run's summary records that no tracked
+file differed from that commit. Dates are the commits' own. NB_P3_38's three checks and NB_P3_41's
+four parts have a row each.
+
+| Rule | Committed | Run, code or results | Tree | Strength |
+| --- | --- | --- | --- | --- |
+| NB_P3_29, ECG-Fitness | `cdc5178`, 2026-10-05 | code at `25e8134`, 2026-10-05 | not recorded | committed before the code that ran it |
+| NB_P3_32, v3 against v2 | `cf2f378`, 2026-10-15 | run at `cf2f378` | clean | committed before its run |
+| NB_P3_37, pulse-rate variability | `d7fc7ee`, 2026-10-30 | stage 2 run at `ca90937` | clean | committed before its run |
+| NB_P3_38, below 60 bpm | `399fcd2`, 2026-11-01 | run at `017803b` | clean | committed before its run |
+| NB_P3_38, after a browser-grade encode | `399fcd2`, 2026-11-01 | run at `c6af5d2` | clean | committed before its run |
+| NB_P3_38, at lower frame rates | `399fcd2`, 2026-11-01 | run at `fb1b2c3` | clean | committed before its run |
+| NB_P3_40, breathing rate | `e10605a`, 2026-11-06 | run at `53fb6c4` | clean | committed before its run |
+| NB_P3_41, the app's path against the confirming run | `7f08bcf`, 2026-11-08 | results in the same commit | not recorded | agreed before its run, committed with its results |
+| NB_P3_41, the frame below the face box | `e01c90e`, 2026-11-09 | results in the same commit | not recorded | agreed before its run, committed with its results |
+| NB_P3_41, accuracy by torso size | `e01c90e`, 2026-11-09 | results in the same commit | not recorded | agreed before its run, committed with its results |
+| NB_P3_41, the paced captures | `51b2ea0`, 2026-11-09 | results at `462e24f`, 2026-11-09 | not recorded | committed before its results |
+
+NB_P3_29's protocol was committed before the script that runs the benchmark existed, and the
+notebook has not changed since. The benchmark's first summary (`067b910`, 2026-10-08) records no
+commit. Its three summaries now committed come from a run on 2026-10-22 at `3a7d611`, with three
+files changed and not yet committed; those three files were committed with the summaries, in
+`c2e6022`.
+
+NB_P3_32's battery ran at the commit that added its rule, with no tracked file changed. NB_P3_41
+states that each of its rules was fixed before its section was written; for three of its rows the
+history cannot show it, as each rule was committed with its results. R0's and R's rules (NB_P3_30,
+NB_P3_31), committed with their results, are not counted here.
+
+`app/live_vitals/tests/test_rules_came_first.py` rebuilds this table from the history and fails
+when a row no longer matches it.
