@@ -635,6 +635,11 @@ The repository holds what is needed to check every result, short of the datasets
   its settings. The notebooks are committed with their outputs, the splits are frozen as files
   (`Data/phase3_split.csv`, `Data/vitalvideos_split.csv`), and Appendix A grades, for each rule,
   what the history shows about when it was fixed.
+- **History.** On 2026-11-10 the repository's history was rewritten to remove material that
+  should not have been published. Every older commit hash changed, and `docs/commit_map.tsv` maps
+  old to new. Each rewritten commit keeps its place, its dates and its files, minus the removed
+  material; a few commit messages and the spelling of the author's name were corrected at the
+  same time.
 - **Environment.** The runtime requirements are pinned, with the workstation's full environment as
   a lock file. `scripts/fetch_assets.py` fetches the face model and v2's weights from pinned
   sources and checks each by SHA-256, and `python -m app.live_vitals demo` runs the whole path on a

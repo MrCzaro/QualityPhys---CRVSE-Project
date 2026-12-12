@@ -28,6 +28,12 @@ both phases speak to the same question, Phase 3 supersedes Phase 2.
 NB_P3_02, NB_P3_27, NB_P3_30 and NB_P3_41 were run section by section, so their
 execution counts are out of order; each cell's output is the one it printed when it ran.
 
+On 2026-11-10 the repository's history was rewritten to remove material that should not
+have been published. Every older commit hash changed, and `docs/commit_map.tsv` maps old
+to new. Each rewritten commit keeps its place, its dates and its files, minus the removed
+material; a few commit messages and the spelling of the author's name were corrected at
+the same time.
+
 ## Phase 2: Dataset Preprocessing
 
 | Notebook | Role | Notes |
