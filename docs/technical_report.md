@@ -5,9 +5,12 @@ methods, rules fixed before the runs, verdicts and negative results.*
 
 Cezary Tubacki · independent research project · GitHub [`MrCzaro`](https://github.com/MrCzaro)
 
-**Draft.** Version 1 will give its date, the tag of the code it describes and a line to cite it
-by. Licence: Apache-2.0, like the rest of the repository's documentation (`LICENSE`). A research
-project: not a medical device, not diagnostic and not clinically validated.
+**Version 1**, 2026-12-12, describing the code at tag `v0.11-research`. Licence: Apache-2.0, like
+the rest of the repository's documentation (`LICENSE`). A research project: not a medical device,
+not diagnostic and not clinically validated.
+
+Cite as: Cezary Tubacki, *QualityPhys / CRVSE: Technical Report*, 2026,
+<https://github.com/MrCzaro/QualityPhys---CRVSE-Project>, tag `v0.11-research`.
 
 ## Abstract
 
