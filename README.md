@@ -182,7 +182,8 @@ and input contract, retrained on v2's corpora with 240 VitalVideos subjects adde
 (NB_P3_31, arm A, seed 42). The app and the benchmark scripts can select it. The
 app-level battery (NB_P3_32, 2026-10-15) kept v2 as the default: v3 reads more
 accurately where both report, but did not report enough more often at Fitzpatrick 5-6
-to meet the pre-registered rule. Its checkpoint is not committed either.
+to meet the pre-registered rule. Its weights are published under the same licence:
+https://huggingface.co/MrCzaro/hr_physnet_v3.
 
 ### Why this one
 
@@ -341,8 +342,8 @@ python -m venv venv
   the tests and the demo need. The browser tests also need Chromium:
   `.\venv\Scripts\python.exe -m playwright install chromium`.
 - **Assets.** `fetch_assets` downloads the face model (Google's MediaPipe face landmarker) and
-  the v2 weights (Hugging Face; terms under *Licensing*) into `Data/Phase3/`, each checked by
-  its SHA-256, and never overwrites a file already there. v3's weights are not published.
+  the v2 and v3 weights (Hugging Face; terms under *Licensing*) into `Data/Phase3/`, each
+  checked by its SHA-256, and never overwrites a file already there.
 - **Demo.** `demo` writes the test suite's synthetic clip, a face pulsing at 72 bpm with no
   person and no dataset behind it, and reads it through the app's capture path with every
   model whose weights are in place.

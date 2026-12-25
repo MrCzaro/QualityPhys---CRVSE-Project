@@ -1,6 +1,6 @@
 """Heart-rate estimators backed by the Phase-3 PhysNet checkpoints.
 
-`hr_physnet_v2` is the published model and the app's default. `hr_physnet_v3` is the
+Both models are published. `hr_physnet_v2` is the app's default; `hr_physnet_v3` is the
 candidate from NB_P3_31 (arm A, seed 42): the same architecture and input contract,
 trained with VitalVideos added. It runs through exactly the same code as v2, so the
 app-level battery compares the two models and nothing else.

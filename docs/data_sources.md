@@ -450,6 +450,10 @@ no licence document at all, so DLCN's CC BY-NC-SA 4.0 sets the floor. **Publishe
 weights therefore go out under CC BY-NC-SA 4.0** — non-commercial, attributed, and
 share-alike — with all three source datasets cited.
 
+The v3 candidate, `hr_physnet_v3`, adds VitalVideos-Worldwide, licensed to this project
+for non-commercial academic use only. Its weights go out on the same terms, with all
+four datasets cited.
+
 Whether trained weights are legally "Adapted Material" under CC 4.0 is unsettled, and
 depends on whether model training is an act requiring permission in a given
 jurisdiction. Licensing the weights NC-SA voluntarily removes the need to answer that
@@ -461,9 +465,9 @@ Two source conditions are met by construction rather than by promise. The networ
 and it cannot be used to identify or re-identify a participant. No frame, crop or
 subject image is contained in or recoverable from a checkpoint.
 
-A model trained without DLCN would carry no non-commercial term, since the remaining
-sources impose none. That is the route to a permissively licensed release if one is
-ever needed; it costs the low-light robustness DLCN contributes.
+A model trained on v2's corpora without DLCN would carry no non-commercial term, since
+MCD-rPPG and UBFC-rPPG impose none. That is the route to a permissively licensed release
+if one is ever needed; it costs the low-light robustness DLCN contributes.
 
 ## Current App Data Claim
 

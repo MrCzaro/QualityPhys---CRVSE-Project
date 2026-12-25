@@ -5,10 +5,12 @@ SHA-256 before it is put in place.
                with, from Google's versioned link -> Data/Phase3/face_landmarker.task
   weights      PhysNet v2 as published on Hugging Face (CC BY-NC-SA 4.0), at a fixed revision
                -> Data/Phase3/phase_3_physnet_v2_baseline_best.zip
+  weights-v3   PhysNet v3, the registered candidate, published the same way
+               -> Data/Phase3/phase_3_physnet_v3_A_seed42_last_bn.zip
 
 A file already in place with the right hash is left alone; one in place with another hash is
 reported and left, because this script never overwrites. A download whose hash differs is
-deleted. The terms of both files are in docs/data_sources.md.
+deleted. The files' terms are in docs/data_sources.md.
 
 Usage:
     python -m app.live_vitals.scripts.fetch_assets [--only NAME] [--check]
@@ -47,6 +49,11 @@ ASSETS = (
           "0a02fc28a075c3c040e9fbe6bf8f742c7491de0a/phase_3_physnet_v2_baseline_best.zip",
           "f30fae250fb948e2aaece9aae5ec2d77fcc438d7ef1abbe54ae878a7eecee6b8",
           config.PHYSNET_CKPT),
+    Asset("weights-v3",
+          "https://huggingface.co/MrCzaro/hr_physnet_v3/resolve/"
+          "ba5090dde3ad4256fb7db5441332b7c912cf050a/phase_3_physnet_v3_A_seed42_last_bn.zip",
+          "3fab82a89f4863a70c18ddb3d8f8f7cbc0d923adf65f85b2d0aeaa56895e0600",
+          config.PHYSNET_V3_CKPT),
 )
 
 

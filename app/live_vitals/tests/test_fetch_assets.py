@@ -1,6 +1,7 @@
 """The asset script: what it downloads, what it refuses and what it leaves alone. Downloads come
 from local files through file:// links, so no test touches the network."""
 import hashlib
+import re
 
 from app.live_vitals import config
 from app.live_vitals.scripts import fetch_assets as fa
@@ -72,8 +73,11 @@ def test_the_pinned_files_are_the_apps_own():
     pinned = {asset.name: asset for asset in fa.ASSETS}
     assert pinned["face-model"].path == config.MP_MODEL
     assert pinned["weights"].path == config.PHYSNET_CKPT
+    assert pinned["weights-v3"].path == config.PHYSNET_V3_CKPT
     for asset_ in fa.ASSETS:
         assert asset_.url.startswith("https://")
+        assert asset_.url.rsplit("/", 1)[1] == asset_.path.name
         assert len(asset_.sha256) == 64 and int(asset_.sha256, 16) >= 0
-    # The weights come from one revision of the published repository, never a moving branch.
-    assert "/resolve/main/" not in pinned["weights"].url
+    # Weights come from one revision of a published repository, never a moving branch.
+    for name in ("weights", "weights-v3"):
+        assert re.search(r"/resolve/[0-9a-f]{40}/", pinned[name].url)
